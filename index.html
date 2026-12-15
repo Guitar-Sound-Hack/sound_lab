@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guitar Sound Hack · Laboratorio de armonía</title>
+<meta name="description" content="Herramienta interactiva para aprender acordes, escalas y armonía en la guitarra: círculo de quintas, biblioteca de acordes y mástil, con guitarra y piano.">
+<meta name="theme-color" content="#020308">
+<link rel="stylesheet" href="css/styles.css?v=13h">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="assets/logo1.png" alt="Guitar Sound Hack" height="38"><span class="lab">Laboratorio</span></div>
+  <nav id="nav" aria-label="Secciones"><span id="navglow"></span>
+    <button data-tab="circle">Círculo de quintas</button>
+    <button data-tab="chords">Acordes</button>
+    <button data-tab="neck">Mástil y escalas</button>
+    <button data-tab="help">Ayuda</button>
+  </nav>
+  <div class="vsw" id="vsw" role="group" aria-label="Vista"><button data-v="guitar" title="Ver en guitarra">🎸 Guitarra</button><button data-v="piano" title="Ver en piano">🎹 Piano</button></div>
+    <label class="inst" title="Sonido"><select id="inst" aria-label="Sonido"></select><span id="inststat"></span></label>
+  <label class="vol" title="Volumen">🔊<input id="vol" type="range" min="0" max="1" step="0.05" value="0.8" aria-label="Volumen"></label>
+</header>
+
+<main>
+  <div class="hero" id="hero"><h1></h1><p></p><div class="kw"></div></div>
+  <section id="tab-circle" class="tab"></section>
+  <section id="tab-chords" class="tab"></section>
+  <section id="tab-neck" class="tab"></section>
+  <section id="tab-help" class="tab">
+    <div class="help">
+      <h2>Cómo usar el laboratorio</h2>
+      <h3>Círculo de quintas</h3>
+      <p>Cada punto es un acorde. Los anillos de afuera hacia adentro son: <b>mayor</b>, <b>menor</b> (alineado con su relativo mayor), <b>dominante 7</b>, <b>disminuido °7</b>, y opcionalmente <b>aumentado</b> y <b>sus4</b>. Toca un acorde para oírlo.</p>
+      <ul>
+        <li><b>Resoluciones:</b> las flechas muestran hacia dónde puede ir el acorde elegido (V7→I, ii→V7, °7 que sube un semitono, sustitución tritonal, cadencia rota…). Pasa el cursor sobre una flecha para leer la explicación.</li>
+        <li><b>Campo armónico:</b> elige tonalidad y escala; se marcan los acordes de la escala con su grado (I, ii, …) y su función: <span style="color:#3fd0ff">tónica</span>, <span style="color:#ffa94d">subdominante</span>, <span style="color:#ff5c8a">dominante</span>.</li>
+        <li><b>Cercanos:</b> acordes mayores y menores que comparten dos de sus tres notas (relaciones P, R y L).</li>
+        <li>Arrastra para mover, rueda o pellizco para acercar. “＋ Secuencia” arma una progresión que puedes reproducir.</li>
+      </ul>
+      <h3>Acordes</h3>
+      <p>Elige raíz y tipo (mayor, menor, sus, aumentado, 7, 9, 13, alterados…). Las formas se calculan por teoría, agrupadas por inversión. Los colores indican el intervalo: <span style="color:#ff5c8a">raíz</span>, <span style="color:#3fd0ff">3ª</span>, <span style="color:#6be675">5ª</span>, <span style="color:#ffd54a">7ª</span>, <span style="color:#b388ff">2ª/9ª</span>, <span style="color:#ffa94d">4ª/11ª</span>, <span style="color:#2ee6b6">6ª/13ª</span>.</p>
+      <h3>Mástil y escalas</h3>
+      <p>Cualquier raíz con más de 30 escalas y modos, o cualquier acorde como arpegio. Puedes ver todo el mástil o una posición, unir las notas con líneas, mostrar notas o grados, y escuchar la escala.</p>
+    </div>
+  </section>
+</main>
+<footer class="foot">Guitar Sound Hack · V1.3h · Todo funciona sin conexión, sin cuentas y sin enviar datos.</footer>
+
+<script src="js/ui.js?v=13h"></script>
+<script src="js/theory.js?v=13h"></script>
+<script src="js/audio.js?v=13h"></script>
+<script src="js/fretboard.js?v=13h"></script>
+<script src="js/piano.js?v=13h"></script>
+<script src="js/pad.js?v=13h"></script>
+<script src="js/net3d.js?v=13h"></script>
+<script src="js/circle.js?v=13h"></script>
+<script src="js/chords.js?v=13h"></script>
+<script src="js/scales.js?v=13h"></script>
+<script src="js/app.js?v=13h"></script>
+</body>
+</html>
