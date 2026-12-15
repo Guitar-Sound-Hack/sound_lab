@@ -6,7 +6,7 @@
 <title>Guitar Sound Hack · Laboratorio de armonía</title>
 <meta name="description" content="Herramienta interactiva para aprender acordes, escalas y armonía en la guitarra: círculo de quintas, biblioteca de acordes y mástil, con guitarra y piano.">
 <meta name="theme-color" content="#020308">
-<link rel="stylesheet" href="css/styles.css?v=13h">
+<link rel="stylesheet" href="css/styles.css?v=14h">
 </head>
 <body>
 <header class="top">
@@ -15,9 +15,10 @@
     <button data-tab="circle">Círculo de quintas</button>
     <button data-tab="chords">Acordes</button>
     <button data-tab="neck">Mástil y escalas</button>
+    <button data-tab="violin">Violín</button>
     <button data-tab="help">Ayuda</button>
   </nav>
-  <div class="vsw" id="vsw" role="group" aria-label="Vista"><button data-v="guitar" title="Ver en guitarra">🎸 Guitarra</button><button data-v="piano" title="Ver en piano">🎹 Piano</button></div>
+  <div class="vsw" id="vsw" role="group" aria-label="Vista"><button data-v="guitar" title="Ver en guitarra">🎸 Guitarra</button><button data-v="piano" title="Ver en piano">🎹 Piano</button><button data-v="violin" title="Herramientas de violín">🎻 Violín</button></div>
     <label class="inst" title="Sonido"><select id="inst" aria-label="Sonido"></select><span id="inststat"></span></label>
   <label class="vol" title="Volumen">🔊<input id="vol" type="range" min="0" max="1" step="0.05" value="0.8" aria-label="Volumen"></label>
 </header>
@@ -27,6 +28,7 @@
   <section id="tab-circle" class="tab"></section>
   <section id="tab-chords" class="tab"></section>
   <section id="tab-neck" class="tab"></section>
+  <section id="tab-violin" class="tab"></section>
   <section id="tab-help" class="tab">
     <div class="help">
       <h2>Cómo usar el laboratorio</h2>
@@ -40,23 +42,26 @@
       </ul>
       <h3>Acordes</h3>
       <p>Elige raíz y tipo (mayor, menor, sus, aumentado, 7, 9, 13, alterados…). Las formas se calculan por teoría, agrupadas por inversión. Los colores indican el intervalo: <span style="color:#ff5c8a">raíz</span>, <span style="color:#3fd0ff">3ª</span>, <span style="color:#6be675">5ª</span>, <span style="color:#ffd54a">7ª</span>, <span style="color:#b388ff">2ª/9ª</span>, <span style="color:#ffa94d">4ª/11ª</span>, <span style="color:#2ee6b6">6ª/13ª</span>.</p>
+      <h3>Violín</h3>
+      <p>Cinco herramientas: <b>Afinador</b> con micrófono (aguja, trazado de la altura en el tiempo y modo por cuerdas) con <b>bordón</b> sostenido para afinar de oído; <b>Diapasón</b> con escalas y 7 posiciones (notas, dedos o grados); <b>Metrónomo</b> con acentos, subdivisiones, tap tempo y tempo creciente; <b>Entrenador</b> que escucha tu escala y te dice qué notas salen altas o bajas, más un juego de intervalos de oído; y <b>Práctica</b>, con cronómetro, registro, racha y meta diaria.</p>
       <h3>Mástil y escalas</h3>
       <p>Cualquier raíz con más de 30 escalas y modos, o cualquier acorde como arpegio. Puedes ver todo el mástil o una posición, unir las notas con líneas, mostrar notas o grados, y escuchar la escala.</p>
     </div>
   </section>
 </main>
-<footer class="foot">Guitar Sound Hack · V1.3h · Todo funciona sin conexión, sin cuentas y sin enviar datos.</footer>
+<footer class="foot">Guitar Sound Hack · V1.4h · Todo funciona sin conexión, sin cuentas y sin enviar datos.</footer>
 
-<script src="js/ui.js?v=13h"></script>
-<script src="js/theory.js?v=13h"></script>
-<script src="js/audio.js?v=13h"></script>
-<script src="js/fretboard.js?v=13h"></script>
-<script src="js/piano.js?v=13h"></script>
-<script src="js/pad.js?v=13h"></script>
-<script src="js/net3d.js?v=13h"></script>
-<script src="js/circle.js?v=13h"></script>
-<script src="js/chords.js?v=13h"></script>
-<script src="js/scales.js?v=13h"></script>
-<script src="js/app.js?v=13h"></script>
+<script src="js/ui.js?v=14h"></script>
+<script src="js/theory.js?v=14h"></script>
+<script src="js/audio.js?v=14h"></script>
+<script src="js/fretboard.js?v=14h"></script>
+<script src="js/piano.js?v=14h"></script>
+<script src="js/pad.js?v=14h"></script>
+<script src="js/net3d.js?v=14h"></script>
+<script src="js/circle.js?v=14h"></script>
+<script src="js/chords.js?v=14h"></script>
+<script src="js/scales.js?v=14h"></script>
+<script src="js/violin.js?v=14h"></script>
+<script src="js/app.js?v=14h"></script>
 </body>
 </html>

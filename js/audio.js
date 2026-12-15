@@ -135,6 +135,15 @@
   const b64 = uri => { const s = atob(uri.slice(uri.indexOf(',') + 1)), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a.buffer; };
   const decode = ab => new Promise((ok, no) => { const p = ctx.decodeAudioData(ab, ok, no); if (p && p.catch) p.catch(no); });
 
+  /** conjunto de muestras extra (p. ej. violín): { midi: AudioBuffer } */
+  const extra = {};
+  async function sampleSet(file, lo = 40, hi = 100) {
+    if (extra[file]) return extra[file]; init();
+    const raw0 = await getFont(file), out = {}, jobs = [];
+    for (let m = lo; m <= hi; m++) { const uri = raw0[nameOf(m)]; if (uri) jobs.push(decode(b64(uri)).then(b => { out[m] = b; }).catch(() => { })); }
+    await Promise.all(jobs); if (Object.keys(out).length < 10) throw new Error('sin muestras');
+    extra[file] = out; return out;
+  }
   async function loadInstrument(id) {
     const def = INSTRUMENTS[id]; if (!def) return;
     if (def.synthOnly) { setStatus('ready', 'Sonido modelado'); return; }
@@ -298,6 +307,6 @@
     let s = null; try { s = localStorage.getItem('gsh-inst-' + fam); } catch (e) { }
     return (s && INSTRUMENTS[s] && INSTRUMENTS[s].fam === fam) ? s : (fam === 'piano' ? 'grand' : 'nylon');
   }
-  G.Audio = { liveCount: () => live.size, getCtx: () => (init(), ctx), getMaster: () => master, lastFor, FAMILY_LABEL, _synth: (m, id) => synthBuffer(m, id), init, note, strum, seq, progression, stop, setVolume, setInstrument, INSTRUMENTS,
+  G.Audio = { sampleSet, liveCount: () => live.size, getCtx: () => (init(), ctx), getMaster: () => master, lastFor, FAMILY_LABEL, _synth: (m, id) => synthBuffer(m, id), init, note, strum, seq, progression, stop, setVolume, setInstrument, INSTRUMENTS,
     getInstrument: () => inst, getStatus: () => status, onStatus(cb) { statusCb = cb; } };
 })(window.GSH = window.GSH || {});
