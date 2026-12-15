@@ -56,9 +56,35 @@
   function tone(t, type, f0, f1, dur, peak, dest, drop) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + Math.min(drop || .15, dur)); env(g, t, .002, peak, dur); o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + .05); }
   const MET = [205.3, 304.4, 369.6, 522.7, 540.1, 800.2];
   function metal(t, dur, peak, hp, mult, dest, q) { const g = ctx.createGain(); env(g, t, .001, peak, dur); const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp; f.Q.value = q || .8; g.connect(f); f.connect(dest); MET.forEach(m => { const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = m * mult * (1 + (Math.random() - .5) * .01); const og = ctx.createGain(); og.gain.value = .1; o.connect(og); og.connect(g); o.start(t); o.stop(t + dur + .05); }); }
+  /* ---------- muestras reales del usuario (IndexedDB) ---------- */
+  const SM = {}, rr = {};
+  const idb = () => new Promise((ok, no) => { const q = indexedDB.open('gsh-drums', 1); q.onupgradeneeded = () => q.result.createObjectStore('s', { autoIncrement: true }); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+  const dbAll = async () => { const d = await idb(); return new Promise(ok => { const r = d.transaction('s').objectStore('s').getAll(); r.onsuccess = () => ok(r.result); r.onerror = () => ok([]); }); };
+  const dbPut = async (o) => { const d = await idb(); return new Promise(ok => { const t = d.transaction('s', 'readwrite'); t.objectStore('s').add(o); t.oncomplete = ok; t.onerror = ok; }); };
+  const dbClear = async () => { const d = await idb(); return new Promise(ok => { const t = d.transaction('s', 'readwrite'); t.objectStore('s').clear(); t.oncomplete = ok; t.onerror = ok; }); };
+  function pieceOf(name) {
+    const n = name.toLowerCase();
+    if (/kick|bombo|\bbd\b|\bkd\b|bassdrum/.test(n)) return 'kick'; if (/snare|caja|\bsn\b|\bsd\b/.test(n)) return 'snare';
+    if (/(open|\bop\b|ohh|hho)/.test(n) && /(hat|hh|hho|ohh)/.test(n)) return 'hho'; if (/hat|hh|hihat/.test(n)) return 'hhc';
+    if (/crash/.test(n)) return 'crash'; if (/ride/.test(n)) return 'ride';
+    if (/tom|floor/.test(n)) { if (/floor|low|piso|\b3\b|tom.?3/.test(n)) return 't3'; if (/mid|\b2\b|tom.?2/.test(n)) return 't2'; return 't1'; }
+    return null;
+  }
+  async function useSamples(list) { init(); let c = 0; for (const o of list) { try { const b = await ctx.decodeAudioData(o.data.slice(0)); (SM[o.id] = SM[o.id] || []).push(b); c++; } catch (e) { } } return c; }
+  async function loadSaved() { try { const l = await dbAll(); if (l.length) { init(); await useSamples(l); } } catch (e) { } smStatus(); }
+  const smCount = () => Object.keys(SM).filter(k => SM[k].length).length;
+  function smStatus() { const e = $('#dr-smst'); if (e) e.textContent = smCount() ? `Usando muestras reales en ${smCount()} de 9 piezas (${Object.keys(SM).filter(k => SM[k].length).map(k => P[k].n).join(', ')}). Lo que falte suena sintetizado.` : 'Ahora suenan sintetizados. Carga tus muestras de batería real para sonido acústico.'; }
+  async function pickFiles(files) { const list = []; for (const f of files) { const id = pieceOf(f.name); if (!id) continue; list.push({ id, data: await f.arrayBuffer(), name: f.name }); } if (!list.length) { const e = $('#dr-smst'); if (e) e.textContent = 'No reconocí ningún nombre de archivo (usa kick, snare, hihat, open hat, crash, ride, tom1, tom2, floor tom).'; return; } for (const o of list) await dbPut(o); await useSamples(list); smStatus(); }
+  function playS(id, t, d) {
+    const arr = SM[id]; if (!arr || !arr.length) return false; const b = arr[(rr[id] = (rr[id] || 0) + 1) % arr.length], sr = ctx.createBufferSource(), g = ctx.createGain();
+    sr.buffer = b; sr.playbackRate.value = 1 + (Math.random() - .5) * .01; sr.connect(g); g.connect(d);
+    if (id === 'hhc' && openV) { try { openV.gain.setTargetAtTime(0, t, .012); } catch (e) { } openV = null; } if (id === 'hho') { if (openV) { try { openV.gain.setTargetAtTime(0, t, .012); } catch (e) { } } openV = g; }
+    sr.start(t); return true;
+  }
   function hit(id, t, vel, pan) {
     init(); if (!ctx) return; const k = K(); wet.gain.value = k.room; t = Math.max(t || 0, ctx.currentTime); vel = (vel == null ? .85 : vel) * (0.94 + Math.random() * .12);
     const d = bus(vel, pan), r = 1 + (Math.random() - .5) * .006;
+    if (playS(id, t, d)) return;
     switch (id) {
       case 'kick': { const [f, f0, dec, clk] = k.k; tone(t, 'sine', f0 * r, f * r, dec, 1.05, d, .07); tone(t, 'triangle', f * 2, f * 1.3, dec * .35, .22, d, .05); nz(t, .014, .5 * clk, 'bandpass', 3200, 1.2, d); nz(t, .07, .35, 'lowpass', 200, .7, d); } break;
       case 'snare': { const [f, dec, wire, snap] = k.s, gh = vel < .5 ? .6 : 1; tone(t, 'sine', f * 1.25 * r, f * r, .14, .6, d, .03); tone(t, 'triangle', f * 1.9 * r, f * 1.7, .08, .22, d, .03); tone(t, 'sine', f * 2.6, f * 2.5, .05, .1, d, .02);
@@ -134,7 +160,7 @@
   function initUI() {
     root = $('#tab-drums'); root.innerHTML = `<div class="toolbar"><div class="seg" id="dr-sub">${SUBS.map(s => `<button data-s="${s[0]}">${s[1]}</button>`).join('')}</div></div><div id="dr-body"></div>`;
     $('#dr-sub').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.s); };
-    show(S.sub);
+    show(S.sub); loadSaved();
     let prev = document.body.dataset.tab; new MutationObserver(() => { const t = document.body.dataset.tab; if (prev === 'drums' && t !== 'drums') stopAll(); prev = t; }).observe(document.body, { attributes: true, attributeFilter: ['data-tab'] });
     document.addEventListener('keydown', e => { if (document.body.dataset.tab !== 'drums' || S.sub !== 'kit' || e.repeat || e.ctrlKey || e.metaKey || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return; const k = e.key.toUpperCase(), id = Object.keys(P).find(x => P[x].key === k) || (e.code === 'Space' ? 'kick' : null); if (id) { e.preventDefault(); hit(id, 0, .9); flash(id, .9); } });
   }
@@ -186,6 +212,7 @@
   function kit(body) {
     body.innerHTML = hero('🥁', 'Kit de batería', 'Toca las piezas con el dedo o el mouse; también con el teclado (Z bombo, X caja, C/V hi-hat, B crash, N ride, A/S/D toms). Elige el sonido del kit según el estilo.') +
       `<div class="panel stag" style="--i:1"><div class="dr-kt"><small>SONIDO DEL KIT</small></div>${kitChips('dr-kits')}</div>
+      <div class="panel stag dr-sm" style="--i:1"><div class="dr-kt"><small>SONIDOS REALES</small></div><div class="dr-ctlrow"><button class="btn ghost" id="dr-smload">📂 Cargar mis muestras</button><button class="btn ghost" id="dr-smclr">Quitar muestras</button><input type="file" id="dr-smf" accept="audio/*" multiple hidden></div><p class="muted" id="dr-smst"></p></div>
       <div class="panel dr-stagewrap stag" style="--i:2"><i class="dr-br a"></i><i class="dr-br b"></i><i class="dr-br c"></i><i class="dr-br d"></i><div class="dr-scan"></div>
         <div class="dr-hudbar"><div><small>KIT</small><b id="dr-kn">${K().n}</b></div><div class="mid"><small>ÚLTIMO GOLPE</small><b id="dr-last">—</b></div><div><small>GOLPES</small><b id="dr-cnt">0</b></div></div>
         <div class="dr-persp" id="dr-persp"><div class="dr-tilt" id="dr-tilt"><svg id="dr-floor" viewBox="0 0 1000 560" class="dr-svg dr-l0"></svg><svg id="dr-kit" viewBox="0 0 1000 560" class="dr-svg dr-l1"></svg><svg id="dr-fx" viewBox="0 0 1000 560" class="dr-svg dr-l2"></svg></div></div>
@@ -194,7 +221,9 @@
     const pe = $('#dr-persp'), tl = $('#dr-tilt');
     pe.addEventListener('pointermove', e => { const r = pe.getBoundingClientRect(); tl.style.setProperty('--px', ((e.clientX - r.left) / r.width - .5).toFixed(3)); tl.style.setProperty('--py', ((e.clientY - r.top) / r.height - .5).toFixed(3)); });
     pe.addEventListener('pointerleave', () => { tl.style.setProperty('--px', 0); tl.style.setProperty('--py', 0); });
-    bindKit('dr-kits'); init();
+    bindKit('dr-kits'); init(); smStatus();
+    $('#dr-smload').onclick = () => $('#dr-smf').click(); $('#dr-smf').onchange = e => { pickFiles([...e.target.files]); e.target.value = ''; };
+    $('#dr-smclr').onclick = async () => { await dbClear(); Object.keys(SM).forEach(k => delete SM[k]); smStatus(); };
   }
 
   /* ---- Beat machine HUD ---- */
