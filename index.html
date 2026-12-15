@@ -6,7 +6,7 @@
 <title>Guitar Sound Hack · Laboratorio de armonía</title>
 <meta name="description" content="Herramienta interactiva para aprender acordes, escalas y armonía en la guitarra: círculo de quintas, biblioteca de acordes y mástil, con guitarra y piano.">
 <meta name="theme-color" content="#020308">
-<link rel="stylesheet" href="css/styles.css?v=14j">
+<link rel="stylesheet" href="css/styles.css?v=14l">
 </head>
 <body>
 <header class="top">
@@ -16,9 +16,10 @@
     <button data-tab="chords">Acordes</button>
     <button data-tab="neck">Mástil y escalas</button>
     <button data-tab="violin">Violín</button>
+    <button data-tab="drums">Batería</button>
     <button data-tab="help">Ayuda</button>
   </nav>
-  <div class="vsw" id="vsw" role="group" aria-label="Vista"><button data-v="guitar" title="Ver en guitarra">🎸 Guitarra</button><button data-v="piano" title="Ver en piano">🎹 Piano</button><button data-v="violin" title="Herramientas de violín">🎻 Violín</button></div>
+  <div class="vsw" id="vsw" role="group" aria-label="Vista"><button data-v="guitar" title="Ver en guitarra">🎸 Guitarra</button><button data-v="piano" title="Ver en piano">🎹 Piano</button><button data-v="violin" title="Herramientas de violín">🎻 Violín</button><button data-v="drums" title="Laboratorio de batería">🥁 Batería</button></div>
     <label class="inst" title="Sonido"><select id="inst" aria-label="Sonido"></select><span id="inststat"></span></label>
   <label class="vol" title="Volumen">🔊<input id="vol" type="range" min="0" max="1" step="0.05" value="0.8" aria-label="Volumen"></label>
 </header>
@@ -29,6 +30,7 @@
   <section id="tab-chords" class="tab"></section>
   <section id="tab-neck" class="tab"></section>
   <section id="tab-violin" class="tab"></section>
+  <section id="tab-drums" class="tab"></section>
   <section id="tab-help" class="tab">
     <div class="help">
       <h2>Cómo usar el laboratorio</h2>
@@ -49,21 +51,22 @@
     </div>
   </section>
 </main>
-<footer class="foot">Guitar Sound Hack · V1.4j · Todo funciona sin conexión, sin cuentas y sin enviar datos.</footer>
+<footer class="foot">Guitar Sound Hack · V1.4l · Todo funciona sin conexión, sin cuentas y sin enviar datos.</footer>
 
-<script src="js/ui.js?v=14j"></script>
-<script src="js/theory.js?v=14j"></script>
-<script src="js/audio.js?v=14j"></script>
-<script src="js/fretboard.js?v=14j"></script>
-<script src="js/piano.js?v=14j"></script>
-<script src="js/pad.js?v=14j"></script>
-<script src="js/net3d.js?v=14j"></script>
-<script src="js/circle.js?v=14j"></script>
-<script src="js/chords.js?v=14j"></script>
-<script src="js/scales.js?v=14j"></script>
-<script src="js/violin.js?v=14j"></script>
-<script src="js/tools.js?v=14j"></script>
-<script src="js/app.js?v=14j"></script>
-<script src="js/seg.js?v=14j"></script>
+<script src="js/ui.js?v=14l"></script>
+<script src="js/theory.js?v=14l"></script>
+<script src="js/audio.js?v=14l"></script>
+<script src="js/fretboard.js?v=14l"></script>
+<script src="js/piano.js?v=14l"></script>
+<script src="js/pad.js?v=14l"></script>
+<script src="js/net3d.js?v=14l"></script>
+<script src="js/circle.js?v=14l"></script>
+<script src="js/chords.js?v=14l"></script>
+<script src="js/scales.js?v=14l"></script>
+<script src="js/violin.js?v=14l"></script>
+<script src="js/drums.js?v=14l"></script>
+<script src="js/tools.js?v=14l"></script>
+<script src="js/app.js?v=14l"></script>
+<script src="js/seg.js?v=14l"></script>
 </body>
 </html>

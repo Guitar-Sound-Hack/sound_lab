@@ -233,13 +233,13 @@
   const TSEG = 45, TMID = 22, cCol = (c, tol) => Math.abs(c) <= tol ? '#6be675' : Math.abs(c) <= tol * 4 ? '#ffd54a' : '#ff5c8a';
   const TUNLAB = [[0, '−50'], [.25, '−25'], [.5, '0', '#6be675'], [.75, '+25'], [1, '+50']].map(x => [x[0], x[1], x[2]]);
   const needleL1 = (id) => `<g id="${id}-nd" style="transform-origin:200px 200px"><path id="${id}-ndl" d="M193,30 L207,30 L200,48 Z"/></g>`;
-  const makeTunerSm = id => smoother((dv, tgt) => {
+  const makeTunerSm = (id, tol) => smoother((dv, tgt) => {
     if (!$('#' + id)) return false;
-    const col = tgt == null ? '#5a68b8' : cCol(dv, 5), idx = Math.round(dv / 50 * 22) + TMID, lo = Math.min(TMID, idx), hi = Math.max(TMID, idx);
+    const T5 = tol || 5, col = tgt == null ? '#5a68b8' : cCol(dv, T5), idx = Math.round(dv / 50 * 22) + TMID, lo = Math.min(TMID, idx), hi = Math.max(TMID, idx);
     paintSegs(id, lo, hi, () => col, TMID);
     if (tgt == null) $$('#' + id + ' .sg').forEach(sg => { if (+sg.dataset.i !== TMID) { sg.style.fill = 'rgba(120,135,230,.17)'; sg.style.filter = 'none'; } });
     const nd = $('#' + id + '-nd'); nd.style.transform = `rotate(${dv * 2.7}deg)`; nd.style.opacity = tgt == null ? .3 : 1; $('#' + id + '-ndl').setAttribute('fill', col);
-    const ok = tgt != null && Math.abs(dv) <= 5 && Math.abs(tgt) <= 5; setOk(id, ok, tgt == null ? 'idle' : ok ? 'ok' : Math.abs(dv) <= 20 ? 'near' : 'far');
+    const ok = tgt != null && Math.abs(dv) <= T5 && Math.abs(tgt) <= T5; setOk(id, ok, tgt == null ? 'idle' : ok ? 'ok' : Math.abs(dv) <= T5 * 4 ? 'near' : 'far');
     return true;
   });
   const tunerSm = makeTunerSm('vn-dial');
@@ -344,7 +344,7 @@
 
   /* ---------- 3 · Metrónomo ---------- */
   const Met = {
-    on: false, bpm: load('gsh-vn-bpm', 80), beats: 4, sub: 1, acc: [2, 1, 1, 1], timer: 0, nextT: 0, idx: 0, bar: 0, quiet: false, trainer: false, tEvery: 4, tStep: 4, tMax: 140, taps: [],
+    on: false, bpm: load('gsh-vn-bpm', 80), beats: 4, sub: 1, acc: [2, 1, 1, 1], timer: 0, nextT: 0, idx: 0, bar: 0, gm: 0, gP: 3, gM: 1, gR: 30, quiet: false, trainer: false, tEvery: 4, tStep: 4, tMax: 140, taps: [],
     start() { if (this.on) return; A.init(); this.ctx = A.getCtx(); this.on = true; this.nextT = this.ctx.currentTime + 0.08; this.idx = 0; this.bar = 0; this.timer = setInterval(() => this.sched(), 25); ui(); },
     stop() { if (!this.on) return; this.on = false; clearInterval(this.timer); ui(); },
     click(t, level, sub) {
@@ -352,11 +352,12 @@
       o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime((sub ? .09 : level === 2 ? .38 : .24), t + 0.002); g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
       const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5000; o.connect(g); g.connect(lp); lp.connect(A.getMaster()); o.start(t); o.stop(t + 0.08);
     },
+    silent(bar) { if (this.gm === 1) return bar % (this.gP + this.gM) >= this.gP; if (this.gm === 2) { if (this._rb !== bar) { this._rb = bar; this._rm = bar >= 1 && Math.random() * 100 < this.gR; } return this._rm; } return false; },
     sched() {
       const c = this.ctx; while (this.nextT < c.currentTime + 0.12) {
         const sub = this.idx % this.sub, beat = Math.floor(this.idx / this.sub) % this.beats, newBar = beat === 0 && sub === 0;
         if (newBar && this.idx > 0) { this.bar++; if (this.trainer && this.bar % this.tEvery === 0 && this.bpm < this.tMax) { this.bpm = Math.min(this.tMax, this.bpm + this.tStep); setTimeout(ui, 0); } }
-        const muted = this.quiet && this.bar % 2 === 1, lvl = sub === 0 ? (this.acc[beat] || 0) : 1;
+        const muted = this.silent(this.bar), lvl = sub === 0 ? (this.acc[beat] || 0) : 1;
         if (!muted) this.click(this.nextT, sub === 0 ? lvl : (this.acc[beat] ? 1 : 0), sub > 0);
         const when = Math.max(0, (this.nextT - c.currentTime) * 1000); if (sub === 0) setTimeout(() => { if (this.on) pulse(beat, muted); }, when);
         this.nextT += 60 / this.bpm / this.sub; this.idx++;
@@ -407,12 +408,14 @@
           <label class="ctl">Subdivisión <select id="m-sub"><option value="1">♩ negras</option><option value="2">♪ corcheas</option><option value="3">tresillos</option><option value="4">semicorcheas</option></select></label>
           <label class="ctl">Compás <select id="m-preset"><option value="">—</option><option value="2/4">2/4</option><option value="3/4">3/4</option><option value="4/4">4/4</option><option value="6/8">6/8</option></select></label>
         </div>
-        <label class="ctl vn-chk"><input type="checkbox" id="m-quiet"> Compás en silencio cada 2.º (mantén el pulso tú)</label>
+        <div class="vn-ctlgrid vn-gap"><label class="ctl">Compases en silencio <select id="m-gm"><option value="0">Ninguno</option><option value="1">Alternar (toca X, calla Y)</option><option value="2">Al azar</option></select></label>
+          <span class="vn-gopt" id="m-g1">suena <input type="number" id="m-gp" min="1" max="16" value="${Met.gP}"> compases · calla <input type="number" id="m-gq" min="1" max="8" value="${Met.gM}"></span>
+          <span class="vn-gopt" id="m-g2">probabilidad de silencio <input type="number" id="m-gr" min="5" max="90" step="5" value="${Met.gR}"> %</span></div>
         <label class="ctl vn-chk vn-opts"><input type="checkbox" id="m-tr"> Entrenador de tempo: +<input type="number" id="m-ts" value="${Met.tStep}" min="1" max="20"> BPM cada <input type="number" id="m-te" value="${Met.tEvery}" min="1" max="32"> compases hasta <input type="number" id="m-tm" value="${Met.tMax}" min="40" max="240"></label>
         <p class="muted">Pulsa los números para cambiar el acento: <b>fuerte</b> / normal / silencio. Útil para practicar escalas a tempo creciente.</p>
       </div>`;
     buildHud('m-hud', { n: 45, sweep: 270, start: -135, labels: [[0, '30'], [.25, '82'], [.5, '135'], [.75, '187'], [1, '240']], l2: '<g id="m-leds"></g><g id="m-arm" style="transform-origin:200px 200px"><rect x="196" y="86" width="8" height="26" rx="4" fill="#67e8f9" style="filter:drop-shadow(0 0 8px #67e8f9)"/></g>' });
-    $('#m-sub').value = Met.sub; $('#m-quiet').checked = Met.quiet; $('#m-tr').checked = Met.trainer;
+    $('#m-sub').value = Met.sub; $('#m-gm').value = Met.gm; const gsh = () => { $('#m-g1').style.display = Met.gm === 1 ? '' : 'none'; $('#m-g2').style.display = Met.gm === 2 ? '' : 'none'; }; gsh(); $('#m-tr').checked = Met.trainer;
     dots(); ui();
     body.onclick = e => {
       const tm = e.target.closest('[data-bpm]'); if (tm) { Met.bpm = +tm.dataset.bpm; ui(); return; }
@@ -425,7 +428,8 @@
     $('#m-beats').onchange = e => { Met.beats = +e.target.value; Met.acc = Array.from({ length: Met.beats }, (_, i) => i === 0 ? 2 : 1); dots(); };
     $('#m-sub').onchange = e => { Met.sub = +e.target.value; };
     $('#m-preset').onchange = e => { const v = e.target.value; if (!v) return; const [n, d] = v.split('/').map(Number); Met.beats = n; Met.acc = Array.from({ length: n }, (_, i) => i === 0 ? 2 : (d === 8 && n === 6 && i === 3 ? 2 : 1)); $('#m-beats').value = n; dots(); };
-    $('#m-quiet').onchange = e => { Met.quiet = e.target.checked; };
+    $('#m-gm').onchange = e => { Met.gm = +e.target.value; gsh(); };
+    $('#m-gp').onchange = e => { Met.gP = Math.max(1, +e.target.value); }; $('#m-gq').onchange = e => { Met.gM = Math.max(1, +e.target.value); }; $('#m-gr').onchange = e => { Met.gR = Math.max(5, Math.min(90, +e.target.value)); };
     $('#m-tr').onchange = e => { Met.trainer = e.target.checked; };
     ['m-ts', 'm-te', 'm-tm'].forEach(id => $('#' + id).onchange = e => { const k = { 'm-ts': 'tStep', 'm-te': 'tEvery', 'm-tm': 'tMax' }[id]; Met[k] = +e.target.value; });
   }
@@ -578,5 +582,5 @@
     $('#p-list').innerHTML = L.length ? L.slice().reverse().map((x, i) => { const ci = Math.max(0, CATS.indexOf(x.cat)); return `<div class="vn-row" style="--c:hsl(${ci * 48 + 200},85%,68%)"><span class="vn-rdate">${new Date(x.d).toLocaleDateString('es', { day: 'numeric', month: 'short' })}</span><b>${CATICO[ci]} ${x.cat}</b><span class="vn-rmin">${Math.round(x.ms / 60000) || '<1'} min</span><em>${x.note || ''}</em><button class="btn ghost" data-del="${L.length - 1 - i}" title="Borrar">✕</button></div>`; }).join('') : '<p class="muted">Aún no hay sesiones. Inicia el cronómetro, practica y guarda la sesión.</p>';
   }
 
-  G.Violin = { init, voice, stop: stopAllSound, Met, Mic, hudWrap, buildHud, paintSegs, makeTunerSm, needleL1, TSEG, TUNLAB, hpt, tName, TMARK };
+  G.Violin = { init, voice, metro, stop: stopAllSound, Met, Mic, hudWrap, buildHud, paintSegs, makeTunerSm, needleL1, TSEG, TUNLAB, hpt, tName, TMARK };
 })(window.GSH = window.GSH || {});
