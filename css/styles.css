@@ -639,3 +639,15 @@ body[data-inst=violin] #nav button[data-tab=circle],body[data-inst=violin] #nav 
 @media (prefers-reduced-motion:reduce){.seg-glow{transition:none}}
 .vsw.sl>button{position:relative;z-index:1}.vsw.sl>button.on{background:none!important}
 .vsw .seg-glow{background:linear-gradient(135deg,#8b5cf6,#3fd0ff);box-shadow:0 0 18px -2px rgba(99,102,241,.8)}
+
+/* botones Metrónomo / Afinador junto al PAD */
+.toolbtn{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(140,160,255,.25);background:rgba(6,8,26,.7);color:#a5b0e6;border-radius:99px;padding:6px 13px;font-size:12px;letter-spacing:.1em;cursor:pointer;transition:all .25s;flex:none}
+.toolbtn:hover{border-color:rgba(167,139,250,.7);color:#fff}
+.toolbtn.on{background:linear-gradient(135deg,rgba(139,92,246,.6),rgba(34,211,238,.4));color:#fff;border-color:#a78bfa;box-shadow:0 0 18px -4px #8b5cf6}
+.toolbar .toolbtn[data-t=met]{margin-left:auto}.toolbar .toolbtn~.padbtn{margin-left:0}
+.toolpop .vn-dial{width:100%;max-width:240px;margin:0 auto}
+.toolpop .vn-dialtxt .vn-bignote{font-size:40px}.toolpop .vn-dialtxt b{font-size:14px}.toolpop .vn-dialtxt span,.toolpop .vn-dialtxt em{font-size:9px}
+.toolpop .x-row{display:flex;gap:8px;align-items:center;justify-content:center}.toolpop .x-row .vn-wide{flex:1;margin:0}
+.toolpop .vn-strings{gap:6px;flex-wrap:wrap}.toolpop .vn-strings span{padding:8px 4px 6px;max-width:none;min-width:44px;cursor:pointer}.toolpop .vn-strings span b{font-size:20px}
+.toolpop .vn-go{min-width:120px;padding:9px 16px;font-size:14px}
+@media(max-width:700px){.toolbtn{padding:6px 10px}}

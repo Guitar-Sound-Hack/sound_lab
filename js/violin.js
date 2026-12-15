@@ -69,10 +69,10 @@
   function stopAllSound() { stopPlay(); drones.forEach(v => v.stop(true)); drones.clear(); [...live].forEach(v => v.stop(true)); Met.stop(); Mic.stop(); }
 
   /* ---------- micrófono + detección de altura (YIN) ---------- */
-  function yin(buf, sr) {
+  function yin(buf, sr, fmin) {
     const N = buf.length, W = N >> 1; let rms = 0; for (let i = 0; i < N; i++) rms += buf[i] * buf[i]; rms = Math.sqrt(rms / N);
     if (rms < 0.008) return null;
-    const tMin = Math.max(2, Math.floor(sr / 1500)), tMax = Math.min(W - 1, Math.floor(sr / 170)), d = new Float32Array(tMax + 2);
+    const tMin = Math.max(2, Math.floor(sr / 1500)), tMax = Math.min(W - 1, Math.floor(sr / (fmin || 170))), d = new Float32Array(tMax + 2);
     for (let tau = 1; tau <= tMax; tau++) { let s = 0; for (let j = 0; j < W; j++) { const x = buf[j] - buf[j + tau]; s += x * x; } d[tau] = s; }
     let run = 0; for (let tau = 1; tau <= tMax; tau++) { run += d[tau]; d[tau] = run ? d[tau] * tau / run : 1; }
     let tau = -1; for (let i = tMin; i <= tMax; i++) if (d[i] < 0.13) { while (i + 1 <= tMax && d[i + 1] < d[i]) i++; tau = i; break; }
@@ -83,14 +83,14 @@
   }
   const Mic = {
     on: false, cbs: new Set(), raf: 0, last: 0,
-    async start() {
-      if (this.on) return true;
+    async start(fmin) {
+      this.fmin = fmin || 170; if (this.on) return true;
       try { this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
       catch (e) { return false; }
       A.init(); const ctx = A.getCtx(); this.src = ctx.createMediaStreamSource(this.stream); this.an = ctx.createAnalyser(); this.an.fftSize = 4096; this.src.connect(this.an);
       this.buf = new Float32Array(this.an.fftSize); this.on = true; this.hist = [];
       const loop = ts => { if (!this.on) return; this.raf = requestAnimationFrame(loop); if (ts - this.last < 33) return; this.last = ts;
-        this.an.getFloatTimeDomainData(this.buf); let r = yin(this.buf, ctx.sampleRate);
+        this.an.getFloatTimeDomainData(this.buf); let r = yin(this.buf, ctx.sampleRate, this.fmin);
         if (r) { const m = 69 + 12 * Math.log2(r.f / st.a4); r.m = m; this.hist.push(m); if (this.hist.length > 3) this.hist.shift(); const s = this.hist.slice().sort((x, y) => x - y); r.m = s[s.length >> 1]; r.f = st.a4 * Math.pow(2, (r.m - 69) / 12); } else this.hist.length = 0;
         this.cbs.forEach(cb => cb(r)); };
       loop(0); return true;
@@ -119,7 +119,7 @@
     $('#vn-sub').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.s); };
     $('#vn-art').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.art = b.dataset.a; $$('#vn-art button').forEach(x => x.classList.toggle('on', x === b)); stopAllSound(); syncDrones(); setSampStatus(); setTimeout(() => voice(69, { dur: 1.3, vel: 0.7 }), 90); };
     show(st.sub); setSampStatus(); A.init(); loadSamples();
-    new MutationObserver(() => { if (document.body.dataset.tab !== 'violin') stopAllSound(); }).observe(document.body, { attributes: true, attributeFilter: ['data-tab'] });
+    let prevTab = document.body.dataset.tab; new MutationObserver(() => { const t = document.body.dataset.tab; if (prevTab === 'violin' && t !== 'violin') stopAllSound(); prevTab = t; }).observe(document.body, { attributes: true, attributeFilter: ['data-tab'] });
   }
   function show(s) {
     if (s !== st.sub) { stopAllSound(); trn.running = false; }
@@ -233,15 +233,16 @@
   const TSEG = 45, TMID = 22, cCol = (c, tol) => Math.abs(c) <= tol ? '#6be675' : Math.abs(c) <= tol * 4 ? '#ffd54a' : '#ff5c8a';
   const TUNLAB = [[0, '−50'], [.25, '−25'], [.5, '0', '#6be675'], [.75, '+25'], [1, '+50']].map(x => [x[0], x[1], x[2]]);
   const needleL1 = (id) => `<g id="${id}-nd" style="transform-origin:200px 200px"><path id="${id}-ndl" d="M193,30 L207,30 L200,48 Z"/></g>`;
-  const tunerSm = smoother((dv, tgt) => {
-    if (!$('#vn-gauge')) return false;
+  const makeTunerSm = id => smoother((dv, tgt) => {
+    if (!$('#' + id)) return false;
     const col = tgt == null ? '#5a68b8' : cCol(dv, 5), idx = Math.round(dv / 50 * 22) + TMID, lo = Math.min(TMID, idx), hi = Math.max(TMID, idx);
-    paintSegs('vn-dial', lo, hi, () => col, TMID);
-    if (tgt == null) $$('#vn-dial .sg').forEach(sg => { if (+sg.dataset.i !== TMID) { sg.style.fill = 'rgba(120,135,230,.17)'; sg.style.filter = 'none'; } });
-    const nd = $('#vn-dial-nd'); nd.style.transform = `rotate(${dv * 2.7}deg)`; nd.style.opacity = tgt == null ? .3 : 1; $('#vn-dial-ndl').setAttribute('fill', col);
-    const ok = tgt != null && Math.abs(dv) <= 5 && Math.abs(tgt) <= 5; setOk('vn-dial', ok, tgt == null ? 'idle' : ok ? 'ok' : Math.abs(dv) <= 20 ? 'near' : 'far');
+    paintSegs(id, lo, hi, () => col, TMID);
+    if (tgt == null) $$('#' + id + ' .sg').forEach(sg => { if (+sg.dataset.i !== TMID) { sg.style.fill = 'rgba(120,135,230,.17)'; sg.style.filter = 'none'; } });
+    const nd = $('#' + id + '-nd'); nd.style.transform = `rotate(${dv * 2.7}deg)`; nd.style.opacity = tgt == null ? .3 : 1; $('#' + id + '-ndl').setAttribute('fill', col);
+    const ok = tgt != null && Math.abs(dv) <= 5 && Math.abs(tgt) <= 5; setOk(id, ok, tgt == null ? 'idle' : ok ? 'ok' : Math.abs(dv) <= 20 ? 'near' : 'far');
     return true;
   });
+  const tunerSm = makeTunerSm('vn-dial');
   function drawGauge(c) { buildHud('vn-dial', { n: TSEG, sweep: 270, start: -135, labels: TUNLAB, leds: 36, l1: needleL1('vn-dial') }); tunerSm.set(c); }
   function drawTrace(cv, hist, target) {
     const c = cv.getContext('2d'), W = cv.width, H = cv.height; c.clearRect(0, 0, W, H);
@@ -366,6 +367,7 @@
   const tName = b => TEMPO.find(t => b < t[0])[1];
   const TMARK = [[50, 'Largo'], [70, 'Adagio'], [92, 'Andante'], [112, 'Moderato'], [132, 'Allegro'], [176, 'Presto']];
   function pulse(beat, muted) {
+    document.dispatchEvent(new CustomEvent('gsh-met', { detail: { beat, muted } }));
     $$('.vn-bd').forEach((d, i) => { d.classList.toggle('now', i === beat); d.classList.toggle('mute', !!muted && i === beat); });
     $$('#m-leds .mled').forEach((d, i) => { d.classList.toggle('now', i === beat && !muted); });
     const arm = $('#m-arm'); if (!arm) return;
@@ -375,6 +377,7 @@
     const f = $('#m-hud-fl'); if (f) { f.classList.remove('go'); void f.getBoundingClientRect(); f.classList.add('go'); f.dataset.a = Met.acc[beat] === 2 ? 1 : 0; }
   }
   function ui() {
+    document.dispatchEvent(new Event('gsh-met-ui'));
     const b = $('#m-bpm'); if (!b) return; b.textContent = Met.bpm; $('#m-name').textContent = tName(Met.bpm); $('#m-range').value = Met.bpm; $('#m-go').textContent = Met.on ? '■ Detener' : '▶ Iniciar'; $('#m-go').classList.toggle('on', Met.on); save('gsh-vn-bpm', Met.bpm);
     const r = $('#m-range'); r.style.setProperty('--p', ((Met.bpm - 30) / 210 * 100) + '%');
     paintSegs('m-hud', 0, Math.round((Met.bpm - 30) / 210 * 44), i => `hsl(${190 + i * 2.6},90%,66%)`);
@@ -575,5 +578,5 @@
     $('#p-list').innerHTML = L.length ? L.slice().reverse().map((x, i) => { const ci = Math.max(0, CATS.indexOf(x.cat)); return `<div class="vn-row" style="--c:hsl(${ci * 48 + 200},85%,68%)"><span class="vn-rdate">${new Date(x.d).toLocaleDateString('es', { day: 'numeric', month: 'short' })}</span><b>${CATICO[ci]} ${x.cat}</b><span class="vn-rmin">${Math.round(x.ms / 60000) || '<1'} min</span><em>${x.note || ''}</em><button class="btn ghost" data-del="${L.length - 1 - i}" title="Borrar">✕</button></div>`; }).join('') : '<p class="muted">Aún no hay sesiones. Inicia el cronómetro, practica y guarda la sesión.</p>';
   }
 
-  G.Violin = { init, voice, stop: stopAllSound };
+  G.Violin = { init, voice, stop: stopAllSound, Met, Mic, hudWrap, buildHud, paintSegs, makeTunerSm, needleL1, TSEG, TUNLAB, hpt, tName, TMARK };
 })(window.GSH = window.GSH || {});
