@@ -808,3 +808,12 @@ body.dr-fsb{overflow:hidden}
 .dr-stagewrap.dr-full .dr-persp{flex:1;min-height:0;display:flex}
 .dr-stagewrap.dr-full .dr-tilt{width:100%;height:100%;aspect-ratio:auto;animation:none;transform:none!important}
 .dr-stagewrap.dr-full .dr-meters{padding:2px 8px 6px}.dr-stagewrap.dr-full .dr-meters em{display:none}.dr-stagewrap.dr-full .dr-br{display:none}
+
+/* ---- Canto V1.4q: dial termostato plano con relieve, calentamiento sin traslapes ---- */
+.cn-dial{width:100%;max-width:330px;margin:0 auto}.cn-dial svg{width:100%;display:block;overflow:visible}
+.cn-dn{font-size:50px;font-weight:500;fill:#fff;letter-spacing:.01em;font-family:inherit}.cn-dc{font-size:13px;fill:#b4bdf0}.cn-ds{font-size:9.5px;fill:#38bdf8;letter-spacing:.14em;text-transform:uppercase}.cn-dl{font-size:9.5px;fill:#7d89b8}
+.cn-dial[data-s=ok] .cn-ds,.cn-dial[data-s=ok] .cn-dc{fill:#6be675}
+.cn-wgrid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:14px;margin-bottom:14px;align-items:start}
+.cn-wnotes{display:flex;flex-wrap:nowrap;gap:6px;align-items:flex-start;height:92px;margin:12px 0;overflow:visible}
+.cn-wn{flex:0 1 40px;min-width:0;width:auto;aspect-ratio:1;font-size:11px;padding:0}
+@media(max-width:900px){.cn-wgrid{grid-template-columns:1fr}.cn-wn{font-size:10px}}

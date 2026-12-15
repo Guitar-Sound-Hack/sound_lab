@@ -1,13 +1,15 @@
-/* Guitar Sound Hack · Laboratorio de Canto (V1.4p): rango, afinador de voz, armonías, tonalidad, calentamiento */
+/* Guitar Sound Hack · Laboratorio de Canto (V1.4q): rango, afinador de voz, armonías, tonalidad, calentamiento */
 (function (G) {
   'use strict';
   const A = G.Audio, $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], V = () => G.Violin;
   const load = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
   const NN = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
   const nm = m => { m = Math.round(m); return NN[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1); };
-  const S = Object.assign({ sub: 'range', lo: null, hi: null, root: 0, mode: 'maj', prog: 0, pick: 0, style: 'up3', oct: 4, bpm: 80, mine: 0, mute: {}, wu: 0, sLo: 55, sHi: 69, sKey: 0, acc: 'worship', vv: .6, gd: 'vox', cmp: 0 }, load('gsh-cn', {}));
+  const S = Object.assign({ gdv: 0, sub: 'range', lo: null, hi: null, root: 0, mode: 'maj', prog: 0, pick: 0, style: 'up3', oct: 4, bpm: 80, mine: 0, mute: {}, wu: 0, sLo: 55, sHi: 69, sKey: 0, acc: 'worship', vv: .6, gd: 'vox', cmp: 0 }, load('gsh-cn', {}));
+  if (S.gdv !== 2) { S.gd = 'piano'; S.gdv = 2; }
   const sv = () => save('gsh-cn', S);
   const VT = [['Soprano', 60, 81, '#f9a8d4'], ['Mezzosoprano', 57, 77, '#c4b5fd'], ['Contralto', 53, 74, '#a78bfa'], ['Tenor', 47, 67, '#67e8f9'], ['Barítono', 43, 64, '#38bdf8'], ['Bajo', 40, 60, '#818cf8']];
+  const MAXS = 5;
   const hero = (ico, t, sub) => `<div class="vn-hero stag" style="--i:0"><span class="vn-hico">${ico}</span><div><h2>${t}</h2><p>${sub}</p></div><i class="vn-hwave"></i></div>`;
   const br = '<i class="dr-br a"></i><i class="dr-br b"></i><i class="dr-br c"></i><i class="dr-br d"></i>';
   const noteOpts = (sel, lo = 36, hi = 88) => { let s = ''; for (let m = lo; m <= hi; m++) s += `<option value="${m}" ${m === sel ? 'selected' : ''}>${nm(m)}</option>`; return s; };
@@ -22,31 +24,51 @@
     release() { clearTimeout(this.idle); this.detach(); V().Mic.stop(); }
   };
 
-  /* ---- dial: misma carcasa 3D del violín (capas, sombras, glow) con arco y punto tipo termostato ---- */
-  const P = (a, r) => { const t = a * Math.PI / 180; return [200 + r * Math.sin(t), 200 - r * Math.cos(t)]; };
+  /* ---- dial estilo termostato (referencia del usuario): disco oscuro con relieve, anillo de marcas, arco morado con punto luminoso ---- */
+  const P = (a, r) => { const t = a * Math.PI / 180; return [120 + r * Math.sin(t), 120 - r * Math.cos(t)]; };
   const arcD = (a1, a2, r) => { if (Math.abs(a2 - a1) < .4) return ''; const [x1, y1] = P(a1, r), [x2, y2] = P(a2, r); return `M${x1.toFixed(2)} ${y1.toFixed(2)}A${r} ${r} 0 ${a2 - a1 > 180 ? 1 : 0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`; };
-  const dialHtml = id => V().hudWrap(id, `<div class="vn-bignote" id="${id}-n">—</div><b id="${id}-c">— ¢</b><span id="${id}-s">listo</span>`);
-  const arcLayer = id => `<defs><linearGradient id="${id}-g1" gradientUnits="userSpaceOnUse" x1="50" y1="0" x2="350" y2="0"><stop offset="0" stop-color="#5b3df5"/><stop offset=".6" stop-color="#a78bfa"/><stop offset="1" stop-color="#e0d7ff"/></linearGradient>
-      <linearGradient id="${id}-g2" gradientUnits="userSpaceOnUse" x1="50" y1="0" x2="350" y2="0"><stop offset="0" stop-color="#16a34a"/><stop offset="1" stop-color="#bbf7c4"/></linearGradient>
-      <filter id="${id}-g3" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter></defs>
-    <path d="${arcD(-135, 135, 143)}" fill="none" stroke="#101648" stroke-width="16" stroke-linecap="round"/>
-    <path d="${arcD(-135, 135, 143)}" fill="none" stroke="rgba(150,165,255,.18)" stroke-width="1" transform="translate(0 0)"/>
-    <path id="${id}-a2" fill="none" stroke="url(#${id}-g1)" stroke-width="16" stroke-linecap="round" filter="url(#${id}-g3)" opacity=".85"/>
-    <path id="${id}-a1" fill="none" stroke="url(#${id}-g1)" stroke-width="11" stroke-linecap="round"/>
-    <g id="${id}-hd"><circle cx="200" cy="200" r="24" fill="#a78bfa" opacity=".4" filter="url(#${id}-g3)"/><circle cx="200" cy="200" r="13" fill="#fff" stroke="#8b5cf6" stroke-width="4"/></g>`;
+  function dialHtml(id, mode) {
+    let ticks = ''; for (let i = 0; i < 120; i++) { const a = i * 3, mj = i % 5 === 0, [x1, y1] = P(a, mj ? 79 : 82), [x2, y2] = P(a, 88); ticks += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${mj ? '#a8aed6' : '#6b7094'}" stroke-width="${mj ? 1.1 : .8}" opacity="${mj ? .85 : .55}"/>`; }
+    const lab = mode === 'prog' ? [['0 s', 52], ['' + MAXS + ' s', 188]] : [['−50', 52], ['+50', 188]];
+    return `<div class="cn-dial" id="${id}"><svg viewBox="0 0 240 236" role="img" aria-label="dial">
+      <defs>
+        <radialGradient id="${id}-dk" cx=".35" cy=".25" r=".95"><stop offset="0" stop-color="#31354f"/><stop offset=".5" stop-color="#1b1e35"/><stop offset="1" stop-color="#0c0e1e"/></radialGradient>
+        <radialGradient id="${id}-kn" cx=".5" cy=".28" r=".9"><stop offset="0" stop-color="#202441"/><stop offset=".7" stop-color="#0f1226"/><stop offset="1" stop-color="#080a18"/></radialGradient>
+        <linearGradient id="${id}-rm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#fff" stop-opacity=".08"/></linearGradient>
+        <linearGradient id="${id}-ir" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c4b5fd"/><stop offset=".5" stop-color="#7c5cff"/><stop offset="1" stop-color="#7c5cff" stop-opacity=".15"/></linearGradient>
+        <linearGradient id="${id}-g1" gradientUnits="userSpaceOnUse" x1="25" y1="0" x2="215" y2="0"><stop offset="0" stop-color="#5b3df5"/><stop offset=".55" stop-color="#8b6cff"/><stop offset="1" stop-color="#d9ceff"/></linearGradient>
+        <linearGradient id="${id}-g2" gradientUnits="userSpaceOnUse" x1="25" y1="0" x2="215" y2="0"><stop offset="0" stop-color="#16a34a"/><stop offset="1" stop-color="#b7f7c5"/></linearGradient>
+        <filter id="${id}-sh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="9" stdDeviation="8" flood-color="#000" flood-opacity=".75"/></filter>
+        <filter id="${id}-sk" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity=".7"/></filter>
+        <filter id="${id}-gl" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3.2"/></filter></defs>
+      <path d="${arcD(-135, 135, 108)}" fill="none" stroke="#14172b" stroke-width="7" stroke-linecap="round"/>
+      <path id="${id}-a2" fill="none" stroke="url(#${id}-g1)" stroke-width="9" stroke-linecap="round" filter="url(#${id}-gl)" opacity=".9"/>
+      <path id="${id}-a1" fill="none" stroke="url(#${id}-g1)" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="120" cy="120" r="100" fill="url(#${id}-dk)" filter="url(#${id}-sh)"/>
+      <circle cx="120" cy="120" r="99" fill="none" stroke="url(#${id}-rm)" stroke-width="1.4"/>
+      <circle cx="120" cy="120" r="93" fill="none" stroke="#090b17" stroke-width="3"/><circle cx="120" cy="120" r="94.8" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="1"/>
+      ${ticks}
+      <circle cx="120" cy="120" r="70" fill="url(#${id}-kn)" filter="url(#${id}-sk)"/>
+      <circle cx="120" cy="120" r="69.5" fill="none" stroke="url(#${id}-rm)" stroke-width="1.6"/>
+      <circle cx="120" cy="120" r="63" fill="none" stroke="url(#${id}-ir)" stroke-width="3" filter="url(#${id}-gl)" opacity=".7"/>
+      <circle cx="120" cy="120" r="63" fill="none" stroke="url(#${id}-ir)" stroke-width="1.6"/>
+      <g id="${id}-hd"><circle cx="120" cy="120" r="14" fill="#8b6cff" opacity=".5" filter="url(#${id}-gl)"/><circle cx="120" cy="120" r="8" fill="#0c0e1e" stroke="#fff" stroke-width="3.2"/></g>
+      <text id="${id}-n" x="120" y="132" text-anchor="middle" class="cn-dn">—</text>
+      <text id="${id}-c" x="120" y="153" text-anchor="middle" class="cn-dc">${mode === 'prog' ? '' : '— ¢'}</text>
+      <text id="${id}-s" x="120" y="171" text-anchor="middle" class="cn-ds">listo</text>
+      ${lab.map(l => `<text x="${l[1]}" y="228" text-anchor="middle" class="cn-dl">${l[0]}</text>`).join('')}</svg></div>`;
+  }
   function mkDial(id, mode) {
-    mode = mode || 'cents'; const dl = document.getElementById(id), lab = mode === 'prog' ? [[0, '0 s'], [1, '10 s']] : V().TUNLAB;
-    V().buildHud(id, { n: 0, sweep: 270, start: -135, labels: lab, leds: 36, l1: arcLayer(id) });
-    const g = s => document.getElementById(id + s), hd = g('-hd'), a1 = g('-a1'), a2 = g('-a2'), base = mode === 'prog' ? -135 : 0;
+    mode = mode || 'cents'; const dl = document.getElementById(id), g = s => document.getElementById(id + s), hd = g('-hd'), a1 = g('-a1'), a2 = g('-a2'), base = mode === 'prog' ? -135 : 0;
     let cur = 0, tgt = 0, act = false;
     const draw = () => { if (!hd || !document.body.contains(hd)) return;
       if (mode === 'prog') { cur += (tgt - cur) * .22; if (Math.abs(tgt - cur) < .0005) cur = tgt; } else { const d = tgt - cur; cur += Math.max(-.32, Math.min(.32, d * .03)); }
-      const a = mode === 'prog' ? -135 + cur * 270 : cur / 50 * 135, d = a >= base ? arcD(base, a, 143) : arcD(a, base, 143); a1.setAttribute('d', d); a2.setAttribute('d', d);
-      const [x, y] = P(a, 143); hd.setAttribute('transform', `translate(${(x - 200).toFixed(2)} ${(y - 200).toFixed(2)})`); hd.style.opacity = act ? 1 : .45; requestAnimationFrame(draw); };
+      const a = mode === 'prog' ? -135 + cur * 270 : cur / 50 * 135, d = a >= base ? arcD(base, a, 108) : arcD(a, base, 108); a1.setAttribute('d', d); a2.setAttribute('d', d);
+      const [x, y] = P(a, 108); hd.setAttribute('transform', `translate(${(x - 120).toFixed(2)} ${(y - 120).toFixed(2)})`); hd.style.opacity = act ? 1 : .5; requestAnimationFrame(draw); };
     draw();
-    const state = (ok, st) => { const u = `url(#${id}-g${ok ? 2 : 1})`; a1.setAttribute('stroke', u); a2.setAttribute('stroke', u); if (dl) { dl.dataset.s = st; dl.querySelectorAll('.led').forEach(l => l.classList.toggle('on', ok)); } };
+    const state = (ok, st) => { const u = `url(#${id}-g${ok ? 2 : 1})`; a1.setAttribute('stroke', u); a2.setAttribute('stroke', u); if (dl) dl.dataset.s = st; };
     return {
-      mode, set(c) { if (c == null) { act = false; tgt = 0; state(false, 'idle'); if (mode === 'cents') { g('-n').textContent = '—'; g('-c').textContent = '— ¢'; g('-s').textContent = 'listo'; } return; } act = true; tgt = c; const ok = Math.abs(c) <= 12; state(ok, ok ? 'ok' : Math.abs(c) <= 30 ? 'near' : 'far'); },
+      mode, set(c) { if (c == null) { act = false; tgt = 0; state(false, 'idle'); if (mode === 'cents') { g('-n').textContent = '—'; g('-c').textContent = '— ¢'; g('-s').textContent = 'listo'; } return; } act = true; tgt = c; const ok = Math.abs(c) <= 12; state(ok, ok ? 'ok' : 'near'); },
       prog(p) { act = p > 0; tgt = Math.max(0, Math.min(1, p)); }
     };
   }
@@ -94,7 +116,7 @@
     osc.type = 'sawtooth'; osc.frequency.setValueAtTime(f, t);
     if (o.glide != null) { osc.frequency.setValueAtTime(f, t + dur * .08); osc.frequency.linearRampToValueAtTime(fq(o.glide), t + dur * .95); }
     const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 5.3; lg.gain.value = f * .007; lfo.connect(lg); lg.connect(osc.frequency); lfo.start(t); lfo.stop(t + dur + .4);
-    (FM[vw] || FM.a).forEach(([fc, gg]) => { const bp = ctx.createBiquadFilter(), g2 = ctx.createGain(); bp.type = 'bandpass'; bp.frequency.value = fc; bp.Q.value = 8; g2.gain.value = gg * 2.2; osc.connect(bp); bp.connect(g2); g2.connect(out); });
+    (FM[vw] || FM.a).forEach(([fc, gg]) => { const bp = ctx.createBiquadFilter(), g2 = ctx.createGain(); bp.type = 'bandpass'; bp.frequency.value = fc; bp.Q.value = 5; g2.gain.value = gg * 2.2; osc.connect(bp); bp.connect(g2); g2.connect(out); });
     let node = out; if (o.trill) { const tm = ctx.createGain(); tm.gain.value = .55; const l2 = ctx.createOscillator(), l2g = ctx.createGain(); l2.type = 'square'; l2.frequency.value = 24; l2g.gain.value = .45; l2.connect(l2g); l2g.connect(tm.gain); l2.start(t); l2.stop(t + dur + .4); out.connect(tm); node = tm; }
     const att = o.stac ? .01 : .07, rel = o.stac ? .05 : .12, hold = o.stac ? Math.min(dur, .2) : dur; out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(vol, t + att); out.gain.setValueAtTime(vol, t + Math.max(att, hold - rel)); out.gain.linearRampToValueAtTime(0, t + hold + .05);
     node.connect(A.getMaster()); osc.start(t); osc.stop(t + dur + .4); const v = { g: out, oc: [osc] }; pads.add(v); osc.onended = () => pads.delete(v);
@@ -108,7 +130,9 @@
     root = $('#tab-canto'); root.innerHTML = defsSvg() + `<div class="toolbar"><div class="seg" id="cn-sub">${SUBS.map(s => `<button data-s="${s[0]}">${s[1]}</button>`).join('')}</div></div><div id="cn-body"></div>`;
     $('#cn-sub').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.s); };
     show(S.sub);
-    let prev = document.body.dataset.tab; new MutationObserver(() => { const t = document.body.dataset.tab; if (prev === 'canto' && t !== 'canto') stopAll(); prev = t; }).observe(document.body, { attributes: true, attributeFilter: ['data-tab'] });
+    let prevI = null; const enter = () => { try { const cur = A.getInstrument(); if (A.INSTRUMENTS[cur].fam !== 'piano') { prevI = cur; A.setInstrument(A.lastFor('piano')); } } catch (e) { } }, leave = () => { if (prevI) { try { A.setInstrument(prevI); } catch (e) { } prevI = null; } };
+    enter();
+    let prev = document.body.dataset.tab; new MutationObserver(() => { const t = document.body.dataset.tab; if (prev === 'canto' && t !== 'canto') { stopAll(); leave(); } if (prev !== 'canto' && t === 'canto') enter(); prev = t; }).observe(document.body, { attributes: true, attributeFilter: ['data-tab'] });
   }
   function halt() { Harm.stop(); Warm.stop(); Cap.stop(); Live.stop(); padsOff(); if (A.stop) A.stop(); }
   function stopAll() { halt(); Live.release(); }
@@ -116,7 +140,6 @@
   const info = (t, items) => `<div class="panel cn-info stag" style="--i:1"><div class="dr-kt"><small>${t}</small></div><ul>${items.map(i => `<li>${i}</li>`).join('')}</ul></div>`;
 
   /* ---- Mi rango ---- */
-  const MAXS = 10;
   const Cap = { k: null, vals: [], t0: 0, timer: 0, held: false, pend: false, sm: null, stop() { clearInterval(this.timer); this.k = null; this.held = false; this.pend = false; Live.stop(); } };
   function range(body) {
     body.innerHTML = hero('🎯', 'Mi rango vocal', 'Mantén pulsado el botón y canta tu nota más grave; luego haz lo mismo con la más aguda. Voz de pecho, sin falsete.') + `
@@ -299,7 +322,7 @@
       const tot = du.reduce((a, x) => a + x, 0) + 2; let cur = null; const t0 = ctx.currentTime + .6;
       for (let r = 0; r < reps; r++) { const bs = lo + r; let tt = t0 + r * tot * step;
         pat.forEach((o, i) => { const d = du[i] * step, m = bs + o, vw = (w.vs && w.vs[i]) || w.v || 'a', nxt = w.glide && i < pat.length - 1 ? bs + pat[i + 1] : null;
-          if (gd !== 'piano') vox(m, tt, d, vw, { glide: nxt, stac: w.stac, trill: w.trill, vol: .5 }); if (gd !== 'vox') pn(m, tt, .55, Math.max(.4, d * .9));
+          if (gd !== 'piano') vox(m, tt, d, vw, { glide: nxt, stac: w.stac, trill: w.trill, vol: .32 }); if (gd !== 'vox') pn(m, tt, .6, Math.max(.8, d * 1.8));
           const T = tt; this.timers.push(setTimeout(() => { if (!this.on) return; cur = m; $$('.cn-wn').forEach((e, k) => e.classList.toggle('now', k === i)); kLive('wu-k', m, 'gd'); $('#wu-info').textContent = `Repetición ${r + 1} de ${reps} · empieza en ${nm(bs)}`; }, Math.max(0, (T - ctx.currentTime) * 1000)));
           tt += d; }); }
       this.timers.push(setTimeout(() => { this.stop(); const e = $('#wu-info'); if (e) e.textContent = '¡Listo! Buen calentamiento.'; }, (t0 - ctx.currentTime + reps * tot * step) * 1000));
@@ -308,8 +331,8 @@
   };
   function warm(body) {
     body.innerHTML = hero('🔥', 'Calentamiento', 'Una voz guía canta el ejercicio y sube de semitono en semitono dentro de tu rango. Cántalo junto con ella y mira tu nota en el dial.') + `
-      <div class="dr-bgrid"><div class="panel stag" style="--i:1"><div class="dr-kt"><small>EJERCICIO</small></div><div class="dr-kits" id="wu-l">${WU.map((w, i) => `<button data-i="${i}" class="${i === S.wu ? 'on' : ''}">${w.n}</button>`).join('')}</div>
-          <p class="muted" id="wu-d"></p><div class="cn-wnotes" id="wu-n"></div><div class="dr-ctlrow"><label class="ctl">Guía <select id="wu-g"><option value="vox">Voz «ah»</option><option value="piano">Piano</option><option value="both">Voz y piano</option></select></label></div>
+      <div class="cn-wgrid"><div class="panel stag" style="--i:1"><div class="dr-kt"><small>EJERCICIO</small></div><div class="dr-kits" id="wu-l">${WU.map((w, i) => `<button data-i="${i}" class="${i === S.wu ? 'on' : ''}">${w.n}</button>`).join('')}</div>
+          <p class="muted" id="wu-d"></p><div class="cn-wnotes" id="wu-n"></div><div class="dr-ctlrow"><label class="ctl">Guía <select id="wu-g"><option value="piano">Piano</option><option value="vox">Voz sintética (experimental)</option><option value="both">Piano y voz sintética</option></select></label></div>
           <p class="muted" id="wu-info">${S.lo != null ? 'Usará tu rango: ' + nm(S.lo) + ' – ' + nm(S.hi) + '.' : 'Mide tu rango en «Mi rango» para ajustar el ejercicio. Mientras tanto usa un rango medio.'}</p>
           <div class="dr-ctlrow"><button class="btn vn-go" id="wu-go">▶ Empezar</button></div></div>
         <div class="panel vn-pend stag" style="--i:2">${dialHtml('wu-hud')}</div></div>
