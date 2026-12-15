@@ -122,7 +122,7 @@
   const Seq = { on: false, timer: 0, next: 0, step: 0 };
   const VEL = { 1: .8, 2: 1.12, 3: .32 };
   function seqStart() { init(); if (!ctx || Seq.on) return; Seq.on = true; Seq.next = ctx.currentTime + .08; Seq.step = 0; Seq.timer = setInterval(sched, 25); sync(); }
-  function seqStop() { if (!Seq.on) return; Seq.on = false; clearInterval(Seq.timer); $$('.dr-c.now,.dr-nums i.now').forEach(c => c.classList.remove('now')); const b = $('#b-hud'); if (b) b.dataset.p = 0; $$('#b-leds .mled').forEach(x => x.classList.remove('now')); sync(); }
+  function seqStop() { if (!Seq.on) return; Seq.on = false; clearInterval(Seq.timer); $$('.dr-c.now,.dr-nums i.now').forEach(c => c.classList.remove('now')); const b = $('#b-hud'); if (b) b.dataset.p = 0; const ph = $('#dr-ph'); if (ph) ph.style.opacity = 0; $$('#b-leds .mled').forEach(x => x.classList.remove('now')); sync(); }
   function sched() {
     const dur = 60 / S.bpm / (S.n === 12 ? 3 : 4);
     while (Seq.next < ctx.currentTime + .12) {
@@ -133,7 +133,7 @@
     }
   }
   function mark(i) {
-    $$('.dr-c.now,.dr-nums i.now').forEach(c => c.classList.remove('now')); $$(`.dr-c[data-i="${i}"],.dr-nums i[data-i="${i}"]`).forEach(c => c.classList.add('now'));
+    $$('.dr-c.now,.dr-nums i.now').forEach(c => c.classList.remove('now')); $$(`.dr-c[data-i="${i}"],.dr-nums i[data-i="${i}"]`).forEach(c => c.classList.add('now')); const ni = $(`.dr-nums i[data-i="${i}"]`), ph = $('#dr-ph'); if (ni && ph) { ph.style.opacity = 1; const gr = ph.parentElement.getBoundingClientRect(), nr = ni.getBoundingClientRect(); ph.style.left = (nr.left - gr.left - 3) + 'px'; ph.style.width = (nr.width + 6) + 'px'; }
     $$('#b-leds .mled').forEach((d, k) => d.classList.toggle('now', k === i)); const f = $('#b-hud-fl'); if (f && i % (S.n === 12 ? 3 : 4) === 0) { f.classList.remove('go'); void f.getBoundingClientRect(); f.classList.add('go'); f.dataset.a = i === 0 ? 1 : 0; }
   }
   function sync() { const b = $('#dr-go'); if (b) { b.textContent = Seq.on ? '■ Detener' : '▶ Reproducir'; b.classList.toggle('on', Seq.on); } }
@@ -154,7 +154,7 @@
   const SUBS = [['kit', '🥁 Kit'], ['beats', '🎛 Beat machine'], ['rud', '🥢 Rudimentos'], ['metro', '⏱ Metrónomo'], ['tune', '🎚 Afinador']];
   const hero = (ico, t, sub) => `<div class="vn-hero stag" style="--i:0"><span class="vn-hico">${ico}</span><div><h2>${t}</h2><p>${sub}</p></div><i class="vn-hwave"></i></div>`;
   const kitChips = (id) => `<div class="dr-kits" id="${id}">${KEYS.map(k => `<button data-k="${k}" class="${k === S.kit ? 'on' : ''}"><i>${KITS[k].ico}</i>${KITS[k].n}</button>`).join('')}</div>`;
-  function bindKit(id, after) { const h = $('#' + id); if (!h) return; h.onclick = e => { const b = e.target.closest('button'); if (!b) return; S.kit = b.dataset.k; save('gsh-dr', S); $$('#' + id + ' button').forEach(x => x.classList.toggle('on', x === b)); init(); if (ctx) wet.gain.value = K().room; const kn = $('#dr-kn'); if (kn) kn.textContent = K().n; hit('snare', 0, .8); flash('snare', .8); hit('kick', ctx ? ctx.currentTime + .22 : 0, .9); setTimeout(() => flash('kick', .9), 220); save('gsh-dr', S); after && after(); }; }
+  function bindKit(id, after) { const h = $('#' + id); if (!h) return; h.onclick = e => { const b = e.target.closest('button'); if (!b) return; S.kit = b.dataset.k; save('gsh-dr', S); $$('#' + id + ' button').forEach(x => x.classList.toggle('on', x === b)); init(); if (ctx) wet.gain.value = K().room; const kn = $('#dr-kn'); if (kn) kn.textContent = K().n; const busy = Seq.on || Rud.on || (V() && V().Met.on); if (!busy) { hit('snare', 0, .8); flash('snare', .8); hit('kick', ctx ? ctx.currentTime + .22 : 0, .9); setTimeout(() => flash('kick', .9), 220); } save('gsh-dr', S); after && after(); }; }
   function ring(id, n, r, cls) { const g = $('#' + id); if (!g) return; const hp = V().hpt; g.innerHTML = Array.from({ length: n }, (_, i) => { const q = hp(i * 360 / n, r); return `<circle class="mled ${cls || ''}" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${n > 16 ? 3.6 : 5}"/>`; }).join(''); }
   let root;
   function initUI() {
@@ -174,11 +174,12 @@
 
   /* ---- Kit táctil HUD ---- */
   function floorSvg(svg) {
-    svg.appendChild(el('defs', {})); const gx = 500, gy = 285;
-    [120, 190, 260, 330, 400, 470].forEach((r, i) => svg.appendChild(el('ellipse', { cx: gx, cy: gy, rx: r * 1.5, ry: r * .85, fill: 'none', stroke: i % 2 ? 'rgba(103,232,249,.14)' : 'rgba(167,139,250,.16)', 'stroke-width': 1.2, 'stroke-dasharray': i % 2 ? '3 9' : 'none' })));
-    for (let a = 0; a < 360; a += 15) { const t = a * Math.PI / 180; svg.appendChild(el('line', { x1: gx + Math.cos(t) * 160, y1: gy + Math.sin(t) * 90, x2: gx + Math.cos(t) * 700, y2: gy + Math.sin(t) * 400, stroke: 'rgba(120,135,230,.09)' })); }
-    const sp = el('g', { class: 'fl-spin' }); let tk = ''; for (let a = 0; a < 360; a += 6) { const t = a * Math.PI / 180, big = a % 30 === 0; tk += `<line x1="${gx + Math.cos(t) * (big ? 640 : 655)}" y1="${gy + Math.sin(t) * (big ? 352 : 360)}" x2="${gx + Math.cos(t) * 670}" y2="${gy + Math.sin(t) * 368}" stroke="${big ? '#a78bfa' : '#5a68b8'}" opacity="${big ? .8 : .5}"/>`; }
-    sp.innerHTML = tk; svg.appendChild(sp);
+    svg.appendChild(el('defs', {})); const gx = 500, gy = 280;
+    for (let x = 0; x <= 1000; x += 50) svg.appendChild(el('line', { x1: x, y1: 0, x2: x, y2: 560, stroke: 'rgba(120,135,230,.06)' }));
+    for (let y = 0; y <= 560; y += 50) svg.appendChild(el('line', { x1: 0, y1: y, x2: 1000, y2: y, stroke: 'rgba(120,135,230,.06)' }));
+    [90, 170, 250, 330, 410].forEach((r, i) => svg.appendChild(el('circle', { cx: gx, cy: gy, r, fill: 'none', stroke: i % 2 ? 'rgba(103,232,249,.10)' : 'rgba(167,139,250,.13)', 'stroke-width': 1.2, 'stroke-dasharray': i % 2 ? '2 8' : 'none' })));
+    svg.appendChild(el('line', { x1: gx, y1: 0, x2: gx, y2: 560, stroke: 'rgba(103,232,249,.10)', 'stroke-dasharray': '4 8' })); svg.appendChild(el('line', { x1: 0, y1: gy, x2: 1000, y2: gy, stroke: 'rgba(103,232,249,.10)', 'stroke-dasharray': '4 8' }));
+    svg.appendChild(el('circle', { cx: gx, cy: gy, r: 5, fill: 'rgba(103,232,249,.35)' }));
   }
   function drawPiece(svg, id) {
     const p = P[id], g = el('g', { class: 'pc', 'data-p': id, style: `--c:${p.c}` });
@@ -209,14 +210,23 @@
     g.addEventListener('pointerdown', e => { e.preventDefault(); const v = .72 + .28 * Math.random(); hit(id, 0, v); flash(id, v); });
     svg.appendChild(g);
   }
+  function drFs(on) {
+    const w = $('#dr-stagew'); if (!w) { document.body.classList.remove('dr-fsb'); return; }
+    w.classList.toggle('dr-full', on); document.body.classList.toggle('dr-fsb', on);
+    if (on) { try { const r = w.requestFullscreen ? w.requestFullscreen() : null; if (r && r.catch) r.catch(() => { }); } catch (e) { } try { screen.orientation.lock('landscape').catch(() => { }); } catch (e) { } window.scrollTo(0, 0); }
+    else { try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { } try { screen.orientation.unlock(); } catch (e) { } }
+  }
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('dr-fsb')) drFs(false); });
   function kit(body) {
     body.innerHTML = hero('🥁', 'Kit de batería', 'Toca las piezas con el dedo o el mouse; también con el teclado (Z bombo, X caja, C/V hi-hat, B crash, N ride, A/S/D toms). Elige el sonido del kit según el estilo.') +
       `<div class="panel stag" style="--i:1"><div class="dr-kt"><small>SONIDO DEL KIT</small></div>${kitChips('dr-kits')}</div>
       <div class="panel stag dr-sm" style="--i:1"><div class="dr-kt"><small>SONIDOS REALES</small></div><div class="dr-ctlrow"><button class="btn ghost" id="dr-smload">📂 Cargar mis muestras</button><button class="btn ghost" id="dr-smclr">Quitar muestras</button><input type="file" id="dr-smf" accept="audio/*" multiple hidden></div><p class="muted" id="dr-smst"></p></div>
-      <div class="panel dr-stagewrap stag" style="--i:2"><i class="dr-br a"></i><i class="dr-br b"></i><i class="dr-br c"></i><i class="dr-br d"></i><div class="dr-scan"></div>
+      <button class="btn vn-go dr-fsbtn" id="dr-fs">⛶ Tocar en pantalla completa</button>
+      <div class="panel dr-stagewrap stag" id="dr-stagew" style="--i:2"><button class="dr-x" id="dr-x" aria-label="Salir de pantalla completa">✕</button><i class="dr-br a"></i><i class="dr-br b"></i><i class="dr-br c"></i><i class="dr-br d"></i>
         <div class="dr-hudbar"><div><small>KIT</small><b id="dr-kn">${K().n}</b></div><div class="mid"><small>ÚLTIMO GOLPE</small><b id="dr-last">—</b></div><div><small>GOLPES</small><b id="dr-cnt">0</b></div></div>
         <div class="dr-persp" id="dr-persp"><div class="dr-tilt" id="dr-tilt"><svg id="dr-floor" viewBox="0 0 1000 560" class="dr-svg dr-l0"></svg><svg id="dr-kit" viewBox="0 0 1000 560" class="dr-svg dr-l1"></svg><svg id="dr-fx" viewBox="0 0 1000 560" class="dr-svg dr-l2"></svg></div></div>
         <div class="dr-meters" id="dr-mt">${ROWS.map(r => `<span data-p="${r}" style="--c:${P[r].c}"><i></i><em>${P[r].n}</em></span>`).join('')}</div></div>`;
+    drFs(false); $('#dr-fs').onclick = () => drFs(true); $('#dr-x').onclick = () => drFs(false);
     floorSvg($('#dr-floor')); const svg = $('#dr-kit'); ['crash', 'ride', 'hhc', 'hho', 'kick', 't3', 'snare', 't1', 't2'].forEach(id => drawPiece(svg, id));
     const pe = $('#dr-persp'), tl = $('#dr-tilt');
     pe.addEventListener('pointermove', e => { const r = pe.getBoundingClientRect(); tl.style.setProperty('--px', ((e.clientX - r.left) / r.width - .5).toFixed(3)); tl.style.setProperty('--py', ((e.clientY - r.top) / r.height - .5).toFixed(3)); });
@@ -231,6 +241,7 @@
     const n = S.n, host = $('#dr-grid'); if (!host) return; const q = n === 12 ? 3 : 4; host.style.setProperty('--n', n);
     host.innerHTML = ROWS.map(r => `<div class="dr-row" style="--c:${P[r].c}"><button class="dr-lab ${S.mute[r] ? 'mute' : ''}" data-m="${r}" title="Silenciar">${P[r].n}</button>${S.rows[r].slice(0, n).map((v, i) => `<button class="dr-c v${v} ${i % q === 0 ? 'bt' : ''}" data-r="${r}" data-i="${i}"></button>`).join('')}</div>`).join('') +
       `<div class="dr-row dr-nums"><span></span>${Array.from({ length: n }, (_, i) => `<i data-i="${i}" class="${i % q === 0 ? 'bt' : ''}">${i % q === 0 ? i / q + 1 : '·'}</i>`).join('')}</div>`;
+    host.insertAdjacentHTML('afterbegin', '<div class="dr-ph" id="dr-ph"></div>');
   }
   function beats(body) {
     body.innerHTML = hero('🎛', 'Beat machine', 'Elige un ritmo listo o arma el tuyo: toca los cuadros (normal, acento, nota fantasma) y reprodúcelo a tu tempo.') + `
@@ -372,5 +383,5 @@
     $('#tu-go').onclick = () => { tun.on ? tun.stop() : tun.start(); };
   }
 
-  G.Drums = { init: initUI, hit, stop: stopAll };
+  G.Drums = { init: initUI, hit, hitK: (kit, id, t, v, pan) => { const o = S.kit; if (KITS[kit]) S.kit = kit; try { hit(id, t, v, pan); } finally { S.kit = o; } }, stop: stopAll };
 })(window.GSH = window.GSH || {});

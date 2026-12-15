@@ -1,9 +1,9 @@
 /* Guitar Sound Hack · Navegación, transiciones y arranque */
 (function (G) {
   'use strict';
-  const tabs = ['circle', 'chords', 'neck', 'violin', 'drums', 'help'];
+  const tabs = ['circle', 'chords', 'neck', 'violin', 'drums', 'canto', 'help'];
   const ready = {};
-  const inits = { circle: () => G.Circle.init(), chords: () => G.Chords.init(), neck: () => G.Neck.init(), violin: () => G.Violin.init(), drums: () => G.Drums.init(), help: () => { } };
+  const inits = { circle: () => G.Circle.init(), chords: () => G.Chords.init(), neck: () => G.Neck.init(), violin: () => G.Violin.init(), drums: () => G.Drums.init(), canto: () => G.Canto.init(), help: () => { } };
   const STAG = '.toolbar,.stage,.panel,.ccard,.cgroup > h3,.ninfo,.neckwrap,.nbtn,.seg,.help > *,.chead';
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let current = null, busy = null;
@@ -12,6 +12,7 @@
     chords: ['Biblioteca de Acordes', 'Cada forma de la guitarra, calculada por teoría', ['Toca', 'Compara', 'Memoriza', 'Varía']],
     neck: ['Mástil y Escalas', 'Cualquier escala o acorde, sobre todo el mástil', ['Elige', 'Visualiza', 'Escucha', 'Practica']],
     violin: ['Laboratorio de Violín', 'Afina, explora el diapasón, mantén el pulso y entrena el oído', ['Afina', 'Explora', 'Entrena', 'Practica']],
+    canto: ['Laboratorio de Canto', 'Descubre tu rango, afina tu voz, practica armonías y encuentra tu tonalidad', ['Rango', 'Afina', 'Armoniza', 'Tonalidad']],
     drums: ['Laboratorio de Batería', 'Toca el kit, arma ritmos, practica rudimentos y mantén el pulso', ['Toca', 'Crea', 'Practica', 'Groove']],
     help: ['Cómo usarlo', 'Una guía rápida de cada sección', ['Explora', 'Prueba', 'Aprende', 'Comparte']]
   };
@@ -49,7 +50,7 @@
   function go(tab, opts) {
     if (!tabs.includes(tab)) tab = 'circle';
     if (busy) return;
-    if (tab === 'violin' || tab === 'drums') document.body.dataset.inst = tab; else if (tab !== 'help') { document.body.dataset.inst = ''; G.lastTab = tab; }
+    if (tab === 'violin' || tab === 'drums' || tab === 'canto') document.body.dataset.inst = tab; else if (tab !== 'help') { document.body.dataset.inst = ''; G.lastTab = tab; }
     if (G.syncVsw) G.syncVsw();
     const btn = document.querySelector(`#nav button[data-tab="${tab}"]`);
     document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b === btn));
@@ -82,11 +83,11 @@
     sel.value = A.getInstrument();
     document.addEventListener('gsh-inst', () => { sel.value = A.getInstrument(); });
     sel.addEventListener('change', () => { const fam = A.INSTRUMENTS[sel.value].fam; if (fam !== G.View.mode) G.View.set(fam); });
-    const vs = document.getElementById('vsw'), isV = () => ['violin', 'drums'].includes(document.body.dataset.inst);
+    const vs = document.getElementById('vsw'), isV = () => ['violin', 'drums', 'canto'].includes(document.body.dataset.inst);
     const sync = () => vs.querySelectorAll('button').forEach(b => b.classList.toggle('on', isV() ? b.dataset.v === document.body.dataset.inst : b.dataset.v === G.View.mode));
     G.syncVsw = sync;
     vs.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; A.init();
-      if (b.dataset.v === 'violin' || b.dataset.v === 'drums') { go(b.dataset.v); return; }
+      if (b.dataset.v === 'violin' || b.dataset.v === 'drums' || b.dataset.v === 'canto') { go(b.dataset.v); return; }
       const wasV = isV(); document.body.dataset.inst = ''; G.View.set(b.dataset.v); sync();
       if (wasV) go(G.lastTab || 'neck'); });
     document.addEventListener('gsh-view', sync); sync();
