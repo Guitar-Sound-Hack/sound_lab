@@ -194,37 +194,55 @@
     document.addEventListener('vn-mic', () => { const b = $('#vn-mic'); if (b) { b.textContent = micBtnLabel(); b.classList.toggle('on', Mic.on); } }, { once: true });
     if (Mic.on) { $('#vn-mic').classList.add('on'); }
   }
-  const SEGN = 45, SEGA = 6;
-  function drawGauge(c) {
-    const h = $('#vn-gauge'); if (!h) return;
-    const C = 200, pt = (deg, r) => [C + r * Math.sin(deg * Math.PI / 180), C - r * Math.cos(deg * Math.PI / 180)];
-    const wedge = (a0, a1, ri, ro) => { const p = pt(a0, ri), q = pt(a0, ro), r = pt(a1, ro), t = pt(a1, ri); return `M${p[0].toFixed(2)},${p[1].toFixed(2)} L${q[0].toFixed(2)},${q[1].toFixed(2)} A${ro},${ro} 0 0 1 ${r[0].toFixed(2)},${r[1].toFixed(2)} L${t[0].toFixed(2)},${t[1].toFixed(2)} A${ri},${ri} 0 0 0 ${p[0].toFixed(2)},${p[1].toFixed(2)}Z`; };
-    const arc = (a, b, r) => { const p = pt(a, r), q = pt(b, r); return `M${p[0].toFixed(2)},${p[1].toFixed(2)} A${r},${r} 0 ${Math.abs(b - a) > 180 ? 1 : 0} 1 ${q[0].toFixed(2)},${q[1].toFixed(2)}`; };
-    if (!h.dataset.b) {
-      h.dataset.b = 1;
-      const layer = (z, inner, cls) => `<svg viewBox="0 0 400 400" class="vn-ly ${cls || ''}" style="transform:translateZ(${z}px)">${inner}</svg>`;
-      let ticks = ''; for (let i = 0; i < 120; i++) { const a = i * 3, big = i % 10 === 0, p = pt(a, big ? 168 : 173), q = pt(a, 180); ticks += `<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" stroke="${big ? '#a78bfa' : '#5a68b8'}" stroke-width="${big ? 2 : 1}" opacity="${big ? .9 : .6}"/>`; }
-      let dots = ''; for (let i = 0; i < 72; i++) { const q = pt(i * 5, 188); dots += `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="1.2" fill="#67e8f9" opacity=".5"/>`; }
-      const L0 = `<circle cx="${C}" cy="${C}" r="196" fill="none" stroke="rgba(180,190,255,.55)" stroke-width="1.5"/><circle cx="${C}" cy="${C}" r="193" fill="none" stroke="rgba(103,232,249,.18)" stroke-width="5"/><g class="vn-spin">${ticks}</g>${dots}`;
-      let segs = ''; for (let i = 0; i < SEGN; i++) { const a0 = -135 + i * SEGA + .45, a1 = a0 + SEGA - .9; segs += `<path class="sg" data-i="${i}" d="${wedge(a0, a1, 128, 158)}"/>`; }
-      let labs = ''; [[-50, '−50'], [-25, '−25'], [0, '0'], [25, '+25'], [50, '+50']].forEach(([k, t]) => { const p = pt(k * 2.7, 172); labs += `<text x="${p[0].toFixed(1)}" y="${(p[1] + 3).toFixed(1)}" text-anchor="middle" fill="${k === 0 ? '#6be675' : '#9aa6d6'}" font-size="10" letter-spacing=".05em">${t}</text>`; });
-      const L1 = `<defs><filter id="vnGl" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>${segs}<path d="${arc(-135, 135, 164)}" fill="none" stroke="rgba(150,165,255,.35)" stroke-width="1"/><path d="${arc(-135, 135, 123)}" fill="none" stroke="rgba(150,165,255,.25)" stroke-width="1"/>
-        <g id="vn-needle" style="transform-origin:${C}px ${C}px;transition:transform .18s cubic-bezier(.3,1.35,.5,1)"><path id="vn-ndl" d="M${C - 7},${C - 170} L${C + 7},${C - 170} L${C},${C - 152} Z" filter="url(#vnGl)"/><line id="vn-ndb" x1="${C}" y1="${C - 150}" x2="${C}" y2="${C - 112}" stroke-width="2" opacity=".7"/></g>${labs}`;
-      let fine = ''; for (let i = 0; i <= 54; i++) { const a = -135 + i * 5, big = i % 9 === 0, p = pt(a, big ? 100 : 104), q = pt(a, 110); fine += `<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" stroke="#9aa6d6" stroke-width="${big ? 1.8 : 1}" opacity="${big ? .9 : .5}"/>`; }
-      const L2 = `<defs><radialGradient id="vnDisc" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#1a2260"/><stop offset=".7" stop-color="#090d30"/><stop offset="1" stop-color="#04061a"/></radialGradient><pattern id="vnDots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1" fill="#6d7bd8" opacity=".35"/></pattern></defs>
-        <circle cx="${C}" cy="${C}" r="118" fill="url(#vnDisc)" stroke="rgba(167,139,250,.6)" stroke-width="2"/><circle cx="${C}" cy="${C}" r="112" fill="url(#vnDots)"/>${fine}
-        <g class="vn-spin r"><path d="${arc(15, 115, 96)}" fill="none" stroke="#22d3ee" stroke-width="2.4" stroke-linecap="round" opacity=".9"/><path d="${arc(195, 295, 96)}" fill="none" stroke="#a78bfa" stroke-width="2.4" stroke-linecap="round" opacity=".9"/><path d="${arc(130, 170, 84)}" fill="none" stroke="#67e8f9" stroke-width="1.2" stroke-dasharray="2 4" opacity=".7"/><path d="${arc(310, 350, 84)}" fill="none" stroke="#67e8f9" stroke-width="1.2" stroke-dasharray="2 4" opacity=".7"/></g>`;
-      h.innerHTML = layer(-40, L0, 'l0') + layer(0, L1, 'l1') + layer(30, L2, 'l2');
-      const tl = $('#vn-tilt'), dl = $('#vn-dial');
-      dl.addEventListener('pointermove', e => { const r = dl.getBoundingClientRect(); tl.style.setProperty('--px', ((e.clientX - r.left) / r.width - .5).toFixed(3)); tl.style.setProperty('--py', ((e.clientY - r.top) / r.height - .5).toFixed(3)); });
-      dl.addEventListener('pointerleave', () => { tl.style.setProperty('--px', 0); tl.style.setProperty('--py', 0); });
-    }
-    const v = c == null ? 0 : Math.max(-50, Math.min(50, c)), a = v * 2.7, col = c == null ? '#5a68b8' : Math.abs(c) <= 5 ? '#6be675' : Math.abs(c) <= 20 ? '#ffd54a' : '#ff5c8a';
-    const mid = 22, idx = c == null ? mid : Math.max(0, Math.min(44, Math.round(v / 50 * 22) + mid)), lo = Math.min(mid, idx), hi = Math.max(mid, idx);
-    h.querySelectorAll('.sg').forEach(sg => { const i = +sg.dataset.i, on = i >= lo && i <= hi && (c != null || i === mid); sg.style.fill = on ? (c == null ? '#4b5578' : col) : i === mid ? 'rgba(107,230,117,.45)' : 'rgba(120,135,230,.17)'; sg.style.filter = on && c != null ? `drop-shadow(0 0 6px ${col})` : 'none'; });
-    $('#vn-needle').style.transform = `rotate(${a}deg)`; $('#vn-ndl').setAttribute('fill', col); $('#vn-ndb').setAttribute('stroke', col); $('#vn-needle').style.opacity = c == null ? .35 : 1;
-    const d = $('#vn-dial'); if (d) d.dataset.s = c == null ? 'idle' : Math.abs(c) <= 5 ? 'ok' : Math.abs(c) <= 20 ? 'near' : 'far';
+  /* ---------- HUD 3D genérico ---------- */
+  const hudWrap = (id, txt) => `<div class="vn-dial" id="${id}"><div class="vn-tilt"><div class="vn-hud"></div><div class="vn-dialtxt">${txt}</div></div></div>`;
+  const hpt = (deg, r) => [200 + r * Math.sin(deg * Math.PI / 180), 200 - r * Math.cos(deg * Math.PI / 180)];
+  const harc = (a, b, r) => { const p = hpt(a, r), q = hpt(b, r); return `M${p[0].toFixed(2)},${p[1].toFixed(2)} A${r},${r} 0 ${Math.abs(b - a) > 180 ? 1 : 0} 1 ${q[0].toFixed(2)},${q[1].toFixed(2)}`; };
+  const hwedge = (a0, a1, ri, ro) => { const p = hpt(a0, ri), q = hpt(a0, ro), r = hpt(a1, ro), t = hpt(a1, ri); return `M${p[0].toFixed(2)},${p[1].toFixed(2)} L${q[0].toFixed(2)},${q[1].toFixed(2)} A${ro},${ro} 0 0 1 ${r[0].toFixed(2)},${r[1].toFixed(2)} L${t[0].toFixed(2)},${t[1].toFixed(2)} A${ri},${ri} 0 0 0 ${p[0].toFixed(2)},${p[1].toFixed(2)}Z`; };
+  function buildHud(id, o) {
+    const dl = $('#' + id); if (!dl) return; const h = dl.querySelector('.vn-hud'); if (h.dataset.b) return; h.dataset.b = 1;
+    const n = o.n || 45, sweep = o.sweep || 270, start = o.start == null ? -135 : o.start, step = sweep / n, dN = o.dotsN || 72;
+    const layer = (z, inner, cls) => `<svg viewBox="0 0 400 400" class="vn-ly ${cls || ''}" style="transform:translateZ(${z}px)">${inner}</svg>`;
+    let ticks = ''; for (let i = 0; i < 120; i++) { const a = i * 3, big = i % 10 === 0, p = hpt(a, big ? 168 : 173), q = hpt(a, 180); ticks += `<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" stroke="${big ? '#a78bfa' : '#5a68b8'}" stroke-width="${big ? 2 : 1}" opacity="${big ? .9 : .6}"/>`; }
+    let dots = ''; for (let i = 0; i < dN; i++) { const q = hpt(i * 360 / dN, 188); dots += `<circle class="sd" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="1.3" fill="#67e8f9" opacity=".5"/>`; }
+    const L0 = `<circle id="${id}-fl" class="vn-flash" cx="200" cy="200" r="190" fill="none"/><circle cx="200" cy="200" r="196" fill="none" stroke="rgba(180,190,255,.55)" stroke-width="1.5"/><circle cx="200" cy="200" r="193" fill="none" stroke="rgba(103,232,249,.18)" stroke-width="5"/><g class="vn-spin">${ticks}</g>${dots}`;
+    let segs = ''; for (let i = 0; i < n; i++) { const a0 = start + i * step + .45, a1 = a0 + step - .9; segs += `<path class="sg" data-i="${i}" d="${hwedge(a0, a1, 128, 158)}"/>`; }
+    let labs = ''; (o.labels || []).forEach(([f, t, c]) => { const p = hpt(start + f * sweep, 172); labs += `<text x="${p[0].toFixed(1)}" y="${(p[1] + 3).toFixed(1)}" text-anchor="middle" fill="${c || '#9aa6d6'}" font-size="10" letter-spacing=".05em">${t}</text>`; });
+    const L1 = `<defs><filter id="${id}-gl" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>${segs}${sweep < 360 ? `<path d="${harc(start, start + sweep, 164)}" fill="none" stroke="rgba(150,165,255,.35)" stroke-width="1"/><path d="${harc(start, start + sweep, 123)}" fill="none" stroke="rgba(150,165,255,.25)" stroke-width="1"/>` : `<circle cx="200" cy="200" r="164" fill="none" stroke="rgba(150,165,255,.35)"/><circle cx="200" cy="200" r="123" fill="none" stroke="rgba(150,165,255,.25)"/>`}${o.l1 || ''}${labs}`;
+    let fine = ''; const fn = Math.round(sweep / 5); for (let i = 0; i <= fn; i++) { const a = start + i * 5, big = i % 9 === 0, p = hpt(a, big ? 100 : 104), q = hpt(a, 110); fine += `<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" stroke="#9aa6d6" stroke-width="${big ? 1.8 : 1}" opacity="${big ? .9 : .5}"/>`; }
+    let leds = ''; for (let i = 0; i < (o.leds || 0); i++) { const q = hpt(i * 360 / o.leds, 86); leds += `<circle class="led" style="transition-delay:${i * 14}ms" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="2.6"/>`; }
+    const L2 = `<defs><radialGradient id="${id}-d" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#1a2260"/><stop offset=".7" stop-color="#090d30"/><stop offset="1" stop-color="#04061a"/></radialGradient><pattern id="${id}-p" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1" fill="#6d7bd8" opacity=".35"/></pattern></defs>
+      <circle cx="200" cy="200" r="118" fill="url(#${id}-d)" stroke="rgba(167,139,250,.6)" stroke-width="2"/><circle cx="200" cy="200" r="112" fill="url(#${id}-p)"/><circle class="okg" cx="200" cy="200" r="116" fill="none" stroke="#6be675" stroke-width="3"/>${fine}
+      <g class="vn-spin r"><path d="${harc(15, 115, 96)}" fill="none" stroke="#22d3ee" stroke-width="2.4" stroke-linecap="round" opacity=".9"/><path d="${harc(195, 295, 96)}" fill="none" stroke="#a78bfa" stroke-width="2.4" stroke-linecap="round" opacity=".9"/><path d="${harc(130, 170, 90)}" fill="none" stroke="#67e8f9" stroke-width="1.2" stroke-dasharray="2 4" opacity=".7"/><path d="${harc(310, 350, 90)}" fill="none" stroke="#67e8f9" stroke-width="1.2" stroke-dasharray="2 4" opacity=".7"/></g>${leds}${o.l2 || ''}`;
+    h.innerHTML = layer(-40, L0, 'l0') + layer(0, L1, 'l1') + layer(30, L2, 'l2');
+    const tl = dl.querySelector('.vn-tilt');
+    dl.addEventListener('pointermove', e => { const r = dl.getBoundingClientRect(); tl.style.setProperty('--px', ((e.clientX - r.left) / r.width - .5).toFixed(3)); tl.style.setProperty('--py', ((e.clientY - r.top) / r.height - .5).toFixed(3)); });
+    dl.addEventListener('pointerleave', () => { tl.style.setProperty('--px', 0); tl.style.setProperty('--py', 0); });
   }
+  function paintSegs(id, lo, hi, colFn, mid) {
+    const dl = $('#' + id); if (!dl) return;
+    dl.querySelectorAll('.sg').forEach(sg => { const i = +sg.dataset.i, on = i >= lo && i <= hi, c = on ? colFn(i) : null; sg.style.fill = on ? c : (i === mid ? 'rgba(107,230,117,.45)' : 'rgba(120,135,230,.17)'); sg.style.filter = on ? `drop-shadow(0 0 6px ${c})` : 'none'; });
+  }
+  const setOk = (id, ok, state) => { const d = $('#' + id); if (!d) return; d.dataset.s = state; d.querySelectorAll('.led').forEach(l => l.classList.toggle('on', ok)); };
+  /* suavizado lento de la aguja, como un afinador real */
+  function smoother(step) {
+    const S = { tgt: null, dv: 0, raf: 0, run() { if (!S.raf) S.raf = requestAnimationFrame(S.tick); }, set(t) { S.tgt = t; S.run(); },
+      tick() { S.raf = 0; const goal = S.tgt == null ? 0 : Math.max(-50, Math.min(50, S.tgt)), d = goal - S.dv; S.dv += Math.max(-.32, Math.min(.32, d * .03)); if (!step(S.dv, S.tgt)) return; if (Math.abs(goal - S.dv) > .03) S.raf = requestAnimationFrame(S.tick); } };
+    return S;
+  }
+  const TSEG = 45, TMID = 22, cCol = (c, tol) => Math.abs(c) <= tol ? '#6be675' : Math.abs(c) <= tol * 4 ? '#ffd54a' : '#ff5c8a';
+  const TUNLAB = [[0, '−50'], [.25, '−25'], [.5, '0', '#6be675'], [.75, '+25'], [1, '+50']].map(x => [x[0], x[1], x[2]]);
+  const needleL1 = (id) => `<g id="${id}-nd" style="transform-origin:200px 200px"><path id="${id}-ndl" d="M193,30 L207,30 L200,48 Z"/></g>`;
+  const tunerSm = smoother((dv, tgt) => {
+    if (!$('#vn-gauge')) return false;
+    const col = tgt == null ? '#5a68b8' : cCol(dv, 5), idx = Math.round(dv / 50 * 22) + TMID, lo = Math.min(TMID, idx), hi = Math.max(TMID, idx);
+    paintSegs('vn-dial', lo, hi, () => col, TMID);
+    if (tgt == null) $$('#vn-dial .sg').forEach(sg => { if (+sg.dataset.i !== TMID) { sg.style.fill = 'rgba(120,135,230,.17)'; sg.style.filter = 'none'; } });
+    const nd = $('#vn-dial-nd'); nd.style.transform = `rotate(${dv * 2.7}deg)`; nd.style.opacity = tgt == null ? .3 : 1; $('#vn-dial-ndl').setAttribute('fill', col);
+    const ok = tgt != null && Math.abs(dv) <= 5 && Math.abs(tgt) <= 5; setOk('vn-dial', ok, tgt == null ? 'idle' : ok ? 'ok' : Math.abs(dv) <= 20 ? 'near' : 'far');
+    return true;
+  });
+  function drawGauge(c) { buildHud('vn-dial', { n: TSEG, sweep: 270, start: -135, labels: TUNLAB, leds: 36, l1: needleL1('vn-dial') }); tunerSm.set(c); }
   function drawTrace(cv, hist, target) {
     const c = cv.getContext('2d'), W = cv.width, H = cv.height; c.clearRect(0, 0, W, H);
     const vals = hist.filter(x => x != null); const cen = target != null ? target : vals.length ? Math.round(vals[vals.length - 1]) : 69, span = 1.6;
@@ -349,42 +367,31 @@
   const TMARK = [[50, 'Largo'], [70, 'Adagio'], [92, 'Andante'], [112, 'Moderato'], [132, 'Allegro'], [176, 'Presto']];
   function pulse(beat, muted) {
     $$('.vn-bd').forEach((d, i) => { d.classList.toggle('now', i === beat); d.classList.toggle('mute', !!muted && i === beat); });
+    $$('#m-leds .mled').forEach((d, i) => { d.classList.toggle('now', i === beat && !muted); });
     const arm = $('#m-arm'); if (!arm) return;
     if (beat < 0) { arm.style.transition = 'transform .5s ease-out'; arm.style.transform = 'rotate(0deg)'; Met.side = 1; return; }
     Met.side = -Met.side || 1; const dur = 60 / Met.bpm;
-    arm.style.transition = `transform ${dur}s cubic-bezier(.37,0,.63,1)`; arm.style.transform = `rotate(${Met.side * 24}deg)`;
-    const f = $('#m-flash'); if (f) { f.classList.remove('go'); void f.getBoundingClientRect(); f.classList.add('go'); f.dataset.a = Met.acc[beat] === 2 ? 1 : 0; }
+    arm.style.transition = `transform ${dur}s cubic-bezier(.37,0,.63,1)`; arm.style.transform = `rotate(${Met.side * 28}deg)`;
+    const f = $('#m-hud-fl'); if (f) { f.classList.remove('go'); void f.getBoundingClientRect(); f.classList.add('go'); f.dataset.a = Met.acc[beat] === 2 ? 1 : 0; }
   }
   function ui() {
     const b = $('#m-bpm'); if (!b) return; b.textContent = Met.bpm; $('#m-name').textContent = tName(Met.bpm); $('#m-range').value = Met.bpm; $('#m-go').textContent = Met.on ? '■ Detener' : '▶ Iniciar'; $('#m-go').classList.toggle('on', Met.on); save('gsh-vn-bpm', Met.bpm);
     const r = $('#m-range'); r.style.setProperty('--p', ((Met.bpm - 30) / 210 * 100) + '%');
-    const w = $('#m-wt'); if (w) w.setAttribute('transform', `translate(0,${(70 + (Met.bpm - 30) / 210 * 150).toFixed(1)})`);
+    paintSegs('m-hud', 0, Math.round((Met.bpm - 30) / 210 * 44), i => `hsl(${190 + i * 2.6},90%,66%)`);
     const nm = tName(Met.bpm); $$('.vn-tm').forEach(t => t.classList.toggle('on', t.dataset.n === nm || (nm === 'Prestissimo' && t.dataset.n === 'Presto')));
     if (!Met.on) pulse(-1);
   }
   function dots() {
     while (Met.acc.length < Met.beats) Met.acc.push(1); Met.acc.length = Met.beats;
+    const lg = $('#m-leds'); if (lg) lg.innerHTML = Met.acc.map((a, i) => { const q = hpt(i * 360 / Met.beats, 72); return `<circle class="mled a${a}" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${Met.beats > 8 ? 4 : 5.5}"/>`; }).join('');
     $('#m-dots').innerHTML = Met.acc.map((a, i) => `<button class="vn-bd a${a}" data-i="${i}" title="Pulsa para cambiar: fuerte / normal / silencio"><span>${i + 1}</span></button>`).join('');
   }
   function metro(body) {
     body.innerHTML = hero('⏱', 'Metrónomo', 'Pulso claro con péndulo, acentos que tú eliges, subdivisiones y entrenador de tempo para subir la velocidad poco a poco.') + `
       <div class="vn-metgrid">
-        <div class="panel vn-pend stag" style="--i:1">
-          <svg viewBox="0 0 300 330" class="vn-pendsvg" aria-hidden="true">
-            <defs><linearGradient id="vnBody" x1="0" x2="1"><stop offset="0" stop-color="#1a1f55"/><stop offset=".5" stop-color="#2b2f7d"/><stop offset="1" stop-color="#141845"/></linearGradient>
-            <linearGradient id="vnRod" x1="0" x2="1"><stop offset="0" stop-color="#67e8f9"/><stop offset="1" stop-color="#a78bfa"/></linearGradient>
-            <filter id="vnG2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-            <ellipse cx="150" cy="318" rx="100" ry="8" fill="rgba(139,92,246,.25)"/>
-            <path d="M80,312 L112,24 Q150,10 188,24 L220,312 Z" fill="url(#vnBody)" stroke="rgba(139,92,246,.6)" stroke-width="2"/>
-            <path d="M104,300 L128,60 M196,300 L172,60" stroke="rgba(103,232,249,.18)" stroke-width="1.5" fill="none"/>
-            <circle id="m-flash" cx="150" cy="268" r="26" class="vn-flash" fill="none"/>
-            <g id="m-arm" style="transform-origin:150px 268px"><rect x="147" y="34" width="6" height="234" rx="3" fill="url(#vnRod)"/>
-              <g id="m-wt"><rect x="132" y="-8" width="36" height="22" rx="6" fill="#0b0e26" stroke="#67e8f9" stroke-width="2.5"/><line x1="138" y1="3" x2="162" y2="3" stroke="#a78bfa" stroke-width="2"/></g></g>
-            <circle cx="150" cy="268" r="14" fill="#0b0e26" stroke="#a78bfa" stroke-width="3"/><circle cx="150" cy="268" r="5" fill="#67e8f9"/>
-          </svg>
-        </div>
+        <div class="panel vn-pend stag" style="--i:1">${hudWrap('m-hud', '<div class="vn-bignote" id="m-bpm">80</div><b id="m-name"></b><span>BPM</span>')}</div>
         <div class="panel vn-met stag" style="--i:2">
-          <div class="vn-bpm"><button class="btn ghost" data-d="-1">−</button><div><b id="m-bpm">${Met.bpm}</b><small>BPM · <span id="m-name"></span></small></div><button class="btn ghost" data-d="1">+</button></div>
+          <div class="vn-bpm"><button class="btn ghost" data-d="-1">−</button><div><small>AJUSTA EL TEMPO</small></div><button class="btn ghost" data-d="1">+</button></div>
           <input type="range" id="m-range" min="30" max="240" value="${Met.bpm}" class="vn-wide">
           <div class="vn-tmarks">${TMARK.map(t => `<button class="vn-tm" data-bpm="${t[0]}" data-n="${t[1]}"><b>${t[0]}</b><small>${t[1]}</small></button>`).join('')}</div>
           <div class="vn-dots" id="m-dots"></div>
@@ -401,6 +408,7 @@
         <label class="ctl vn-chk vn-opts"><input type="checkbox" id="m-tr"> Entrenador de tempo: +<input type="number" id="m-ts" value="${Met.tStep}" min="1" max="20"> BPM cada <input type="number" id="m-te" value="${Met.tEvery}" min="1" max="32"> compases hasta <input type="number" id="m-tm" value="${Met.tMax}" min="40" max="240"></label>
         <p class="muted">Pulsa los números para cambiar el acento: <b>fuerte</b> / normal / silencio. Útil para practicar escalas a tempo creciente.</p>
       </div>`;
+    buildHud('m-hud', { n: 45, sweep: 270, start: -135, labels: [[0, '30'], [.25, '82'], [.5, '135'], [.75, '187'], [1, '240']], l2: '<g id="m-leds"></g><g id="m-arm" style="transform-origin:200px 200px"><rect x="196" y="86" width="8" height="26" rx="4" fill="#67e8f9" style="filter:drop-shadow(0 0 8px #67e8f9)"/></g>' });
     $('#m-sub').value = Met.sub; $('#m-quiet').checked = Met.quiet; $('#m-tr').checked = Met.trainer;
     dots(); ui();
     body.onclick = e => {
@@ -440,12 +448,14 @@
         </div>
         <div class="toolbar"><button class="btn" id="t-go">🎤 Empezar</button><button class="btn ghost" id="t-hear">▶ Escuchar la nota</button><button class="btn ghost" id="t-all">▶ Escuchar la escala</button></div>
         <p class="muted" id="t-msg">Toca la escala en el violín, nota por nota. La app escucha, te dice si estás alta o baja y avanza cuando la nota queda afinada. Al final verás qué notas fallaron.</p>
-        <div class="vn-tstage"><div class="vn-tlab">NOTA OBJETIVO</div><div class="vn-target" id="t-target">—</div>
-        <div class="vn-bar"><i id="t-cm"></i><b></b></div><div class="vn-bscale"><span>♭ baja</span><span>afinada</span><span>alta ♯</span></div></div>
+        <div class="vn-tstage"><div class="vn-tlab">NOTA OBJETIVO</div>${hudWrap('t-hud', '<div class="vn-bignote" id="t-target">—</div><b id="t-cv">— ¢</b><span>objetivo</span>')}</div>
         <div class="vn-chips" id="t-chips"></div>
         <div id="t-res"></div>
       </div>`;
     $('#t-tol').value = st.tol;
+    buildHud('t-hud', { n: TSEG, sweep: 270, start: -135, labels: TUNLAB, leds: 36, l1: needleL1('t-hud') });
+    const TS = smoother((dv, tgt) => { if (!$('#t-hud')) return false; const col = tgt == null ? '#5a68b8' : cCol(dv, st.tol), idx = Math.round(dv / 50 * 22) + TMID; paintSegs('t-hud', Math.min(TMID, idx), Math.max(TMID, idx), () => col, TMID); if (tgt == null) $$('#t-hud .sg').forEach(sg => { if (+sg.dataset.i !== TMID) { sg.style.fill = 'rgba(120,135,230,.17)'; sg.style.filter = 'none'; } }); const nd = $('#t-hud-nd'); nd.style.transform = `rotate(${dv * 2.7}deg)`; nd.style.opacity = tgt == null ? .3 : 1; $('#t-hud-ndl').setAttribute('fill', col); const ok = tgt != null && Math.abs(dv) <= st.tol && Math.abs(tgt) <= st.tol; setOk('t-hud', ok, tgt == null ? 'idle' : ok ? 'ok' : Math.abs(dv) <= st.tol * 2 ? 'near' : 'far'); return true; });
+    TS.set(null);
     const rebuild = () => { trn.seq = trainSeq(); trn.i = 0; trn.res = []; trn.ok = 0; chips(); $('#t-res').innerHTML = ''; $('#t-target').textContent = trn.seq.length ? T.fmt(trn.seq[0].name) + ' ' + octOf(trn.seq[0].m) : '—'; };
     $('#t-root').onchange = e => { st.trainRoot = e.target.value; rebuild(); };
     $('#t-scale').onchange = e => { st.trainScale = e.target.value; rebuild(); };
@@ -455,11 +465,11 @@
     $('#t-all').onclick = () => { stopPlay(); trn.seq.forEach((o, k) => vT.push(setTimeout(() => { voice(o.m, { dur: .55 }); $$('.vn-chip')[k] && flashChip(k); }, k * 480))); };
     const msg = $('#t-msg'); let stable = 0, errs = [];
     const cb = r => {
-      if (!document.body.contains($('#t-cm'))) { Mic.cbs.delete(cb); return; }
+      if (!document.body.contains($('#t-hud'))) { Mic.cbs.delete(cb); return; }
       if (!trn.running || !trn.seq[trn.i]) return; const tg = trn.seq[trn.i];
-      if (!r) { stable = 0; $('#t-cm').style.left = '50%'; return; }
+      if (!r) { stable = 0; TS.set(null); $('#t-cv').textContent = '— ¢'; return; }
       const cents = (r.m - tg.m) * 100, cl = Math.max(-60, Math.min(60, cents));
-      $('#t-cm').style.left = (50 + cl / 1.2) + '%'; $('#t-cm').className = Math.abs(cents) <= st.tol ? 'ok' : Math.abs(cents) <= 50 ? 'near' : '';
+      TS.set(cl); $('#t-cv').textContent = (cents > 0 ? '+' : '') + cents.toFixed(0) + ' ¢';
       if (Math.abs(cents) <= st.tol) { stable++; errs.push(cents); msg.textContent = '✓ ¡Afinada! Mantén…'; if (stable >= 7) { const mean = errs.reduce((a, b) => a + b, 0) / errs.length; trn.res[trn.i] = mean; trn.i++; stable = 0; errs = []; chips(); if (trn.i >= trn.seq.length) finish(); else $('#t-target').textContent = T.fmt(trn.seq[trn.i].name) + ' ' + octOf(trn.seq[trn.i].m); } }
       else { stable = 0; errs = []; const mm = Math.round(r.m); msg.textContent = Math.abs(cents) < 50 ? (cents > 0 ? '↓ Estás alta ' : '↑ Estás baja ') + Math.abs(cents).toFixed(0) + ' ¢' : `Oigo ${nameOf(mm)}${octOf(mm)}; busca ${T.fmt(tg.name)}${octOf(tg.m)}`; }
     };
@@ -518,10 +528,7 @@
     body.innerHTML = hero('📈', 'Práctica', 'Cronometra tu estudio, anota en qué trabajaste y mira tu constancia: la racha y la meta diaria te mantienen en marcha.') + `
       <div class="vn-grid vn-logg">
         <div class="panel vn-timer stag" style="--i:1"><h4>SESIÓN DE PRÁCTICA</h4>
-          <div class="vn-clockwrap" id="p-cw"><svg viewBox="0 0 260 260" class="vn-cring"><defs><linearGradient id="vnCg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs>
-            <circle cx="130" cy="130" r="112" fill="none" stroke="rgba(120,135,200,.15)" stroke-width="10"/><circle cx="130" cy="130" r="94" fill="none" stroke="rgba(139,92,246,.18)" stroke-width="1" stroke-dasharray="2 7"/>
-            <circle id="p-arc" cx="130" cy="130" r="112" fill="none" stroke="url(#vnCg)" stroke-width="10" stroke-linecap="round" stroke-dasharray="703.7" stroke-dashoffset="703.7" transform="rotate(-90 130 130)" style="filter:drop-shadow(0 0 8px rgba(99,102,241,.9));transition:stroke-dashoffset .6s"/></svg>
-            <div class="vn-clockin"><div class="vn-clock" id="p-clock">00:00</div><small id="p-sub">de la meta de hoy</small></div></div>
+          <div id="p-cw" class="vn-clockwrap">${hudWrap('p-hud', '<div class="vn-clock" id="p-clock">00:00</div><small id="p-sub">de la meta de hoy</small>')}</div>
           <input type="hidden" id="p-cat" value="${CATS[0]}">
           <div class="vn-cats" id="p-cats">${CATS.map((c, i) => `<button class="${i === 0 ? 'on' : ''}" data-c="${c}">${CATICO[i]} ${c}</button>`).join('')}</div>
           <input id="p-note" class="vn-input" placeholder="Nota opcional: pieza, compás, qué mejorar…">
@@ -531,6 +538,7 @@
           <label class="ctl">Meta diaria <input type="number" id="p-goal" min="5" max="240" value="${goal}"> min</label></div>
       </div>
       <div class="panel stag" style="--i:3"><h4>HISTORIAL</h4><div id="p-list"></div></div>`;
+    buildHud('p-hud', { n: 60, sweep: 360, start: 0, dotsN: 60, leds: 24 });
     $('#p-cats').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('#p-cat').value = b.dataset.c; $$('#p-cats button').forEach(x => x.classList.toggle('on', x === b)); };
     $('#p-go').onclick = () => { if (Prac.run) { Prac.acc = (Prac.acc || 0) + (Date.now() - Prac.t0); Prac.run = false; clearInterval(Prac.tm); $('#p-go').textContent = '▶ Continuar'; } else { Prac.t0 = Date.now(); Prac.run = true; Prac.tm = setInterval(clock, 500); $('#p-go').textContent = '❚❚ Pausa'; } clock(); };
     $('#p-save').onclick = () => { const ms = (Prac.acc || 0) + (Prac.run ? Date.now() - Prac.t0 : 0); if (ms < 5000) return; const L = load('gsh-vn-log', []); L.push({ d: Date.now(), ms, cat: $('#p-cat').value, note: $('#p-note').value.trim() }); save('gsh-vn-log', L.slice(-300)); Prac.acc = 0; Prac.run = false; clearInterval(Prac.tm); $('#p-go').textContent = '▶ Iniciar'; $('#p-note').value = ''; clock(); stats(); };
@@ -543,8 +551,11 @@
     const ms = (Prac.acc || 0) + (Prac.run ? Date.now() - Prac.t0 : 0), s = Math.floor(ms / 1000);
     c.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
     const goal = load('gsh-vn-goal', 20), today = load('gsh-vn-log', []).filter(x => dayKey(x.d) === dayKey(Date.now())).reduce((a, b) => a + b.ms, 0), pr = Math.min(1, (today + ms) / (goal * 60000));
-    const arc = $('#p-arc'); if (arc) arc.style.strokeDashoffset = 703.7 * (1 - pr); const sb = $('#p-sub'); if (sb) sb.textContent = Math.round(pr * 100) + '% de tu meta de ' + goal + ' min';
+    const sb = $('#p-sub'); if (sb) sb.textContent = Math.round(pr * 100) + '% de tu meta de ' + goal + ' min';
+    paintSegs('p-hud', 0, Math.round(pr * 59) - (pr > 0 ? 0 : 1), i => `hsl(${190 + i * 1.7},90%,66%)`);
+    $$('#p-hud .sd').forEach((d, i) => { d.setAttribute('opacity', i === s % 60 && Prac.run ? 1 : .4); d.setAttribute('r', i === s % 60 && Prac.run ? 3 : 1.3); });
     const w = $('#p-cw'); if (w) w.classList.toggle('run', Prac.run);
+    setOk('p-hud', Prac.run, Prac.run ? 'ok' : 'idle');
   }
   function stats() {
     const L = load('gsh-vn-log', []), goal = load('gsh-vn-goal', 20), today = dayKey(Date.now()), byDay = {};
