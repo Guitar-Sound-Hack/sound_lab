@@ -917,3 +917,5 @@ body.dr-fsb{overflow:hidden}
 .kn{font-size:8.6px}.kn.kb2{font-size:5.6px}.cn-keys.named{max-height:150px;margin:4px 0}
 .cn-keys.named{max-height:none}.kn{font-size:8px}.kn.kb2{font-size:5.4px}
 @media(max-width:700px){.kn{font-size:11px}.kn.kb2{font-size:7.5px}}
+.cn-kscroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;margin:4px 8px;padding-bottom:6px;scrollbar-color:#67e8f9 transparent}.cn-kscroll .cn-keys{margin:0}
+@media(max-width:700px){.kn{font-size:8.4px}.kn.kb2{font-size:5.6px}}

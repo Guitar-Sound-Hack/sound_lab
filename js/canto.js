@@ -93,15 +93,16 @@
   function keys(lo, hi, bars, id, names) {
     const a = Array.isArray(names) ? names[0] : names ? 48 : 36, b = Array.isArray(names) ? names[1] : 84, W = names ? Math.min(30, Math.max(19, Math.round(660 / (b - a + 1) * 1.7))) : 14, wk = []; for (let m = a; m <= b; m++) if (![1, 3, 6, 8, 10].includes(m % 12)) wk.push(m);
     const xo = m => wk.indexOf(m) >= 0 ? wk.indexOf(m) * W : (wk.indexOf(m - 1) + .68) * W, inR = m => lo != null && hi != null && m >= lo && m <= hi, ex = m => (m === lo || m === hi) ? ' ext' : '';
-    const KH = names ? Math.round(wk.length * W / 6.8) - 12 : 70, BH = names ? Math.round(KH * .61) : 43, NL = S.nn === 'sol' ? SOL : NN, nl = m => NL[m % 12] + (m % 12 === 0 ? Math.floor(m / 12) - 1 : '');
-    let s = `<svg viewBox="0 0 ${wk.length * W} ${bars ? 124 : KH + 12}" class="cn-keys${names ? ' named' : ''}" ${id ? `id="${id}"` : ''}>`;
+    const mob = names && window.innerWidth <= 700, KH = names ? (mob ? Math.round(W * 3) : Math.round(wk.length * W / 6.8) - 12) : 70, BH = names ? Math.round(KH * .61) : 43, NL = S.nn === 'sol' ? SOL : NN, nl = m => NL[m % 12] + (m % 12 === 0 ? Math.floor(m / 12) - 1 : '');
+    let s = `<svg viewBox="0 0 ${wk.length * W} ${bars ? 124 : KH + 12}" class="cn-keys${names ? ' named' : ''}" ${mob ? `style="width:${wk.length * 46}px;max-width:none"` : ''} ${id ? `id="${id}"` : ''}>`;
     wk.forEach(m => s += `<rect data-m="${m}" x="${xo(m)}" y="0" width="${W - 1}" height="${KH}" rx="2.5" class="kw${inR(m) ? ' kon' : ''}${ex(m)}"/>`);
     for (let m = a; m <= b; m++) if ([1, 3, 6, 8, 10].includes(m % 12)) s += `<rect data-m="${m}" x="${xo(m)}" y="0" width="${W * .62}" height="${BH}" rx="2" class="kb${inR(m) ? ' kbon' : ''}${ex(m)}"/>`;
     if (names) { wk.forEach(m => s += `<text x="${xo(m) + (W - 1) / 2}" y="${KH - 6}" class="kn">${nl(m)}</text>`); for (let m = a; m <= b; m++) if ([1, 3, 6, 8, 10].includes(m % 12)) s += `<text x="${xo(m) + W * .31}" y="${BH - 5}" class="kn kb2">${NL[m % 12]}</text>`; }
     else wk.filter(m => m % 12 === 0).forEach(m => s += `<text x="${xo(m) + 2}" y="79" class="kl">${nm(m)}</text>`);
     if (bars) VT.forEach((v, i) => { const x1 = xo(v[1]), x2 = xo(v[2]) + W, y = 88 + i * 6; s += `<rect x="${x1}" y="${y}" width="${x2 - x1}" height="4" rx="2" fill="${v[3]}" opacity="${S.vt === v[0] ? 1 : .35}"/>`; });
-    return s + '</svg>';
+    return mob ? '<div class="cn-kscroll">' + s + '</svg></div>' : s + '</svg>';
   }
+  function kScroll(id, m) { const sv0 = $('#' + id), box = sv0 && sv0.parentElement; if (!box || !box.classList.contains('cn-kscroll')) return; const r = $('[data-m="' + m + '"]', sv0); if (!r) return; const a = r.getBoundingClientRect(), b = box.getBoundingClientRect(); box.scrollTo({ left: box.scrollLeft + (a.left - b.left) - b.width / 2 + a.width / 2, behavior: 'smooth' }); }
   function kLive(id, m, cls) { cls = cls || 'live'; const s = $('#' + id); if (!s) return; $$('.' + cls, s).forEach(e => e.classList.remove(cls)); if (m != null) { const e = $('[data-m="' + m + '"]', s); if (e) e.classList.add(cls); } }
   function classify(lo, hi) {
     const sc = VT.map(v => { const ov = Math.max(0, Math.min(hi, v[2]) - Math.max(lo, v[1])), un = Math.max(hi, v[2]) - Math.min(lo, v[1]); return [v, ov / un]; }).sort((x, y) => y[1] - x[1]); return sc;
@@ -260,7 +261,7 @@
       info('¿CÓMO FUNCIONA EL AFINADOR?', ['El micrófono escucha tu voz y mide su frecuencia (Hz). La app la convierte en la nota musical más cercana: eso es el número grande del dial y la tecla rosa del piano.', 'El punto del dial muestra cuánto te desvías, en «cents» (100 cents = 1 semitono). A la derecha: estás un poco alta, baja. A la izquierda: estás baja, sube.', 'Cuando estás a ±12 cents el arco se pone verde: afinado.', 'Toca una tecla para oír esa nota y, con la casilla marcada, el dial mide si la cantas justa. Es la forma de practicar entonación.']);
     const sm = mkDial('tv-hud'); let miss = 0;
     const tg = () => $('#tv-cmp').checked ? S.tn : null;
-    const sel = m => { S.tn = m; sv(); $('#tv-nn').textContent = nm(m); kLive('tv-k', m, 'gd'); };
+    const sel = m => { S.tn = m; sv(); $('#tv-nn').textContent = nm(m); kLive('tv-k', m, 'gd'); kScroll('tv-k', m); };
     const hear = () => { A.init(); A.stop && A.stop(); A.note(S.tn, 0, .85, 2.6); };
     sel(S.tn);
     $('#tv-k').onclick = e => { const r = e.target.closest('[data-m]'); if (!r) return; sel(+r.dataset.m); hear(); if (!$('#tv-cmp').checked) { $('#tv-cmp').checked = true; S.cmp = 1; sv(); } };
@@ -460,7 +461,7 @@
       for (let r = 0; r < reps; r++) { const bs = lo + r; let tt = t0 + r * tot * step;
         pat.forEach((o, i) => { const d = du[i] * step, m = bs + o, vw = (w.vs && w.vs[i]) || w.v || 'a', nxt = w.glide && i < pat.length - 1 ? bs + pat[i + 1] : null;
           if (gd !== 'piano') vox(m, tt, d, vw, { glide: nxt, stac: w.stac, trill: w.trill, vol: gd.indexOf('both') === 0 ? .26 : .4, sex: gd.slice(-1) }); if (gd.indexOf('vox') !== 0) pn(m, tt, .6, Math.max(.8, d * 1.8));
-          const T = tt; this.timers.push(setTimeout(() => { if (!this.on) return; cur = m; $$('.cn-wn').forEach((e, k) => e.classList.toggle('now', k === i)); kLive('wu-k', m, 'gd'); $('#wu-info').textContent = `Repetición ${r + 1} de ${reps} · empieza en ${nm(bs)}`; }, Math.max(0, (T - ctx.currentTime) * 1000)));
+          const T = tt; this.timers.push(setTimeout(() => { if (!this.on) return; cur = m; $$('.cn-wn').forEach((e, k) => e.classList.toggle('now', k === i)); kLive('wu-k', m, 'gd'); kScroll('wu-k', m); $('#wu-info').textContent = `Repetición ${r + 1} de ${reps} · empieza en ${nm(bs)}`; }, Math.max(0, (T - ctx.currentTime) * 1000)));
           tt += d; }); }
       this.timers.push(setTimeout(() => { this.stop(); const e = $('#wu-info'); if (e) e.textContent = '¡Listo! Buen calentamiento.'; }, (t0 - ctx.currentTime + reps * tot * step) * 1000));
       Live.start(r => { kLive('wu-k', r ? Math.round(r.m) : null); const ro = $('#wu-ro'); if (!ro) return; if (!r) { ro.textContent = cur != null ? 'Guía: ' + nm(cur) + ' · te escucho…' : ''; return; } const n = Math.round(r.m), c = Math.round((r.m - n) * 100); ro.innerHTML = 'Guía: <b style="color:#67e8f9">' + (cur != null ? nm(cur) : '—') + '</b> · Tu voz: <b style="color:#f9a8d4">' + nm(n) + '</b> (' + (c > 0 ? '+' : '') + c + ' ¢)' + (cur != null ? (n === cur && Math.abs(c) <= 25 ? ' ✔' : n > cur ? ' ↓ baja' : n < cur ? ' ↑ sube' : '') : ''); });
