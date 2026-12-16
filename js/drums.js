@@ -311,13 +311,13 @@
     on: false, timer: 0, next: 0, i: 0, seq: [],
     parse(r) { const s = r.mir ? r.pat + swap(r.pat) : r.pat; return s.split('').map(ch => ch === '-' ? { rest: 1 } : { h: ch.toUpperCase(), g: ch === ch.toLowerCase() }); },
     start(id) { init(); if (!ctx) return; this.stop(); this.seq = this.parse(rudOf(id)); this.sub = rudOf(id).sub; this.i = 0; this.on = true; this.next = ctx.currentTime + .08; this.timer = setInterval(() => this.sched(), 25); const b = $('#ru-go'); if (b) { b.textContent = '■ Detener'; b.classList.add('on'); } },
-    stop() { if (!this.on) return; this.on = false; clearInterval(this.timer); $$('.dr-st.now').forEach(x => x.classList.remove('now')); $$('#ru-leds .mled').forEach(x => x.classList.remove('now')); const b = $('#ru-go'); if (b) { b.textContent = '▶ Reproducir'; b.classList.remove('on'); } },
+    stop() { if (!this.on) return; this.on = false; clearInterval(this.timer); $$('.dr-st.now,.dr-st.hl').forEach(x => x.classList.remove('now', 'hl')); $$('#ru-leds .mled').forEach(x => x.classList.remove('now')); const b = $('#ru-go'); if (b) { b.textContent = '▶ Reproducir'; b.classList.remove('on'); } },
     sched() {
       const dur = 60 / S.bpm / this.sub, mains = this.seq.filter(x => !x.g && !x.rest).length;
       while (this.next < ctx.currentTime + .12) {
         const idx = this.i % this.seq.length, s = this.seq[idx], t = this.next, pan = s.h === 'L' ? -.35 : .35, wait = Math.max(0, (t - ctx.currentTime) * 1000);
         if (!s.rest) { if (s.g) hit('snare', t - .03, .22, pan); else hit('snare', t, .85, pan); }
-        setTimeout(() => { if (!Rud.on) return; $$('.dr-st.now').forEach(x => x.classList.remove('now')); const e = $$('.dr-st')[idx]; if (e) e.classList.add('now'); if (!s.rest && !s.g) { flash('snare', .8); const m = this.seq.slice(0, idx).filter(x => !x.g && !x.rest).length, ln = $$('#ru-leds .mled').length; $$('#ru-leds .mled').forEach((d, k) => d.classList.toggle('now', k === Math.floor(m * ln / Math.max(1, mains)))); } }, wait);
+        setTimeout(() => { if (!Rud.on) return; $$('.dr-st.now').forEach(x => x.classList.remove('now')); const e = $$('.dr-st')[idx]; if (e) { e.classList.add('now'); e.classList.remove('hl'); void e.offsetWidth; e.classList.add('hl'); } if (!s.rest && !s.g) { flash('snare', .8); const m = this.seq.slice(0, idx).filter(x => !x.g && !x.rest).length, ln = $$('#ru-leds .mled').length; $$('#ru-leds .mled').forEach((d, k) => d.classList.toggle('now', k === Math.floor(m * ln / Math.max(1, mains)))); } }, wait);
         if (!s.g) this.next += dur; this.i++;
       }
     }
@@ -330,7 +330,7 @@
       <div class="dr-bgrid">
         <div class="panel vn-pend stag" style="--i:3">${V().hudWrap('r-hud', '<div class="vn-bignote" id="ru-bpm">100</div><b id="ru-nm"></b><span>BPM</span>')}</div>
         <div class="panel stag" style="--i:4"><h4 id="ru-title"></h4><p class="muted" id="ru-desc"></p><div class="dr-strokes" id="ru-st"></div>
-          <div class="dr-ctlrow"><button class="btn vn-go" id="ru-go">▶ Reproducir</button><button class="btn ghost" data-d="-5">−</button><button class="btn ghost" data-d="5">+</button><input type="range" id="ru-rng" min="40" max="200" value="${S.bpm}" class="vn-wide" style="flex:1;min-width:120px"></div>
+          <div class="dr-ctlrow"><button class="btn vn-go" id="ru-go">▶ Reproducir</button><button class="btn ghost" data-d="-5">−</button><button class="btn ghost" data-d="5">+</button><b class="ru-bp" id="ru-bp2">100 BPM</b><input type="range" id="ru-rng" min="40" max="200" value="${S.bpm}" class="vn-wide" style="flex:1;min-width:120px"></div>
           <p class="muted"><b style="color:#67e8f9">R</b> = derecha, <b style="color:#f9a8d4">L</b> = izquierda; las pequeñas con borde punteado son notas de adorno muy suaves. Empieza lento y sube poco a poco.</p></div>
       </div>`;
     V().buildHud('r-hud', { n: 45, sweep: 270, start: -135, labels: [[0, '40'], [.25, '80'], [.5, '120'], [.75, '160'], [1, '200']], l2: '<g id="ru-leds"></g>' });
@@ -340,7 +340,7 @@
       ring('ru-leds', Math.min(24, Rud.parse(r).filter(x => !x.g && !x.rest).length), 74); $$('.dr-rcard').forEach(c => c.classList.toggle('on', c.dataset.k === S.rud));
     };
     const grd = () => { $('#ru-grid').innerHTML = RALL.filter(r => r.cat === S.rcat).map(r => `<button class="dr-rcard ${r.id === S.rud ? 'on' : ''}" data-k="${r.id}"><em>${r.n}</em><b>${r.name}</b><span>${r.pat.replace(/-+/g, '·').replace(/[rl]+/g, m => '(' + m.toUpperCase() + ')')}</span></button>`).join(''); };
-    const upd = () => { $('#ru-bpm').textContent = S.bpm; $('#ru-rng').value = S.bpm; $('#ru-rng').style.setProperty('--p', ((S.bpm - 40) / 160 * 100) + '%'); V().paintSegs('r-hud', 0, Math.round((S.bpm - 40) / 160 * 44), i => `hsl(${190 + i * 2.6},90%,66%)`); save('gsh-dr', S); };
+    const upd = () => { $('#ru-bpm').textContent = S.bpm; $('#ru-bp2').textContent = S.bpm + ' BPM'; $('#ru-rng').value = S.bpm; $('#ru-rng').style.setProperty('--p', ((S.bpm - 40) / 160 * 100) + '%'); V().paintSegs('r-hud', 0, Math.round((S.bpm - 40) / 160 * 44), i => `hsl(${190 + i * 2.6},90%,66%)`); save('gsh-dr', S); };
     if (rudOf(S.rud).cat !== S.rcat) S.rud = RALL.find(r => r.cat === S.rcat).id;
     grd(); draw(); upd();
     body.onclick = e => {
@@ -371,7 +371,7 @@
         <div class="panel stag" style="--i:3"><div class="dr-kt"><small>TONO OBJETIVO</small></div>
           <div class="dr-ctlrow"><button class="btn ghost" id="tu-m">−</button><div class="dr-tg"><input type="number" id="tu-t" min="40" max="500" value="${target(S.tp)}"><small>Hz</small></div><button class="btn ghost" id="tu-p1">+</button><button class="btn ghost" id="tu-ref">🔊 Oír tono</button></div>
           <div class="dr-ctlrow"><button class="btn vn-go" id="tu-go">🎤 Escuchar parche</button></div><p class="muted" id="tu-msg">Pulsa «Escuchar parche», golpea y deja sonar.</p>
-          <p class="muted"><b>Consejos:</b> afina cada tornillo golpeando 2–3 cm junto a él hasta que todos suenen igual. Luego sube o baja todos a la vez hasta el tono objetivo. Las notas objetivo son editables: cada batería y cada parche son distintos.</p></div>
+          <p class="muted dr-tun-tip"><b>Consejos:</b> afina cada tornillo golpeando 2–3 cm junto a él hasta que todos suenen igual. Luego sube o baja todos a la vez hasta el tono objetivo. Las notas objetivo son editables: cada batería y cada parche son distintos.</p></div>
       </div>`;
     V().buildHud('tu-hud', { n: V().TSEG, sweep: 270, start: -135, labels: V().TUNLAB, leds: 36, l1: V().needleL1('tu-hud') });
     const sm = V().makeTunerSm('tu-hud', 12); sm.set(null);
