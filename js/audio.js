@@ -254,7 +254,7 @@
   /* ---------- reproducción ---------- */
   const live = new Set();
   function silence() { if (!ctx) return; const t = ctx.currentTime; live.forEach(v => { try { v.g.gain.cancelScheduledValues(t); v.g.gain.setValueAtTime(v.g.gain.value, t); v.g.gain.linearRampToValueAtTime(0, t + 0.07); v.src.stop(t + 0.09); } catch (e) { } }); live.clear(); }
-  function note(midi, when, vel = 0.7, dur = 2.6) {
+  function note(midi, when, vel = 0.7, dur = 2.6, boost = 1) {
     if (!init()) return;
     const t = ctx.currentTime + (when || 0);
     const sb = (loaded[inst] && bufs[inst] && !INSTRUMENTS[inst].synthOnly) ? bufs[inst][midi] : null;
@@ -263,7 +263,7 @@
     src.detune.value = (Math.random() - 0.5) * 5;
     if (sb) {
       src.buffer = sb;
-      const v = Math.min(1, vel * 1.05);
+      const v = Math.min(1, vel * 1.05) * boost;
       g.gain.setValueAtTime(v, t);
       g.gain.setValueAtTime(v, t + Math.max(0.1, dur - 0.5));
       g.gain.exponentialRampToValueAtTime(0.001, t + dur + 0.4);
@@ -272,8 +272,8 @@
     } else {
       const sy = INSTRUMENTS[inst].syn, vol = (PROF[sy] || PIANO[sy]).vol;
       src.buffer = synthBuffer(midi, inst);
-      g.gain.setValueAtTime(vel * vol, t);
-      g.gain.setValueAtTime(vel * vol, t + Math.max(0.1, dur - 0.6));
+      g.gain.setValueAtTime(vel * vol * boost, t);
+      g.gain.setValueAtTime(vel * vol * boost, t + Math.max(0.1, dur - 0.6));
       g.gain.exponentialRampToValueAtTime(0.0008, t + dur + 0.7);
       src.connect(g); g.connect(busFor(inst));
       src.start(t); src.stop(t + dur + 0.8); const lv = { src, g }; live.add(lv); src.onended = () => live.delete(lv);

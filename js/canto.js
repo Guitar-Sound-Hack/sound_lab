@@ -64,21 +64,24 @@
     mode = mode || 'cents'; const dl = document.getElementById(id), g = s => document.getElementById(id + s), hd = g('-hd'), a1 = g('-a1'), a2 = g('-a2'), base = mode === 'prog' ? -135 : 0;
     let cur = 0, tgt = 0, act = false;
     const draw = () => { if (!hd || !document.body.contains(hd)) return;
-      if (mode === 'prog') { cur += (tgt - cur) * .22; if (Math.abs(tgt - cur) < .0005) cur = tgt; } else { const d = tgt - cur; cur += Math.max(-.32, Math.min(.32, d * .03)); }
+      if (mode === 'prog') { cur += (tgt - cur) * .22; if (Math.abs(tgt - cur) < .0005) cur = tgt; } else { cur += (tgt - cur) * .1; }
       const a = mode === 'prog' ? -135 + cur * 270 : cur / 50 * 135, d = a >= base ? arcD(base, a, 108) : arcD(a, base, 108); a1.setAttribute('d', d); a2.setAttribute('d', d);
       const [x, y] = P(a, 108); hd.setAttribute('transform', `translate(${(x - 120).toFixed(2)} ${(y - 120).toFixed(2)})`); hd.style.opacity = act ? 1 : .5; requestAnimationFrame(draw); };
     draw();
     const state = (ok, st) => { const u = `url(#${id}-g${ok ? 2 : 1})`; a1.setAttribute('stroke', u); a2.setAttribute('stroke', u); if (dl) dl.dataset.s = st; };
     return {
-      mode, set(c) { if (c == null) { act = false; tgt = 0; state(false, 'idle'); if (mode === 'cents') { g('-n').textContent = '—'; g('-c').textContent = '— ¢'; g('-s').textContent = 'listo'; } return; } act = true; tgt = c; const ok = Math.abs(c) <= 12; state(ok, ok ? 'ok' : 'near'); },
+      mode, set(c) { if (c == null) { act = false; tgt = 0; state(false, 'idle'); if (mode === 'cents') { g('-n').textContent = '—'; g('-c').textContent = '— ¢'; g('-s').textContent = 'listo'; } return; } act = true; tgt = c; const ok = Math.abs(c) <= 15; state(ok, ok ? 'ok' : 'near'); },
       prog(p) { act = p > 0; tgt = Math.max(0, Math.min(1, p)); }
     };
   }
   function dialShow(id, sm, r, target) {
-    if (!$('#' + id)) return; if (!r) { sm.set(null); return; }
-    let m = r.m, n = target != null ? target + 12 * Math.round((m - target) / 12) : Math.round(m), c = (m - n) * 100;
+    if (!$('#' + id)) return; if (!r) { sm.h = []; sm.set(null); return; }
+    sm.h = sm.h || []; let m = r.m, n = target != null ? target + 12 * Math.round((m - target) / 12) : Math.round(m), c = (m - n) * 100;
+    /* suavizado: mediana de ~8 lecturas (≈0,25 s) para que el dial no salte con cada vibración de la voz */
+    if (sm.h.length && Math.abs(sm.h[sm.h.length - 1].n - n) > 0) sm.h = []; sm.h.push({ n, c }); if (sm.h.length > 12) sm.h.shift();
+    const sc = sm.h.map(x => x.c).sort((x, y) => x - y); c = sc.length > 2 ? sc.slice(1, -1).reduce((a, x) => a + x, 0) / (sc.length - 2) : sc[0];
     $('#' + id + '-n').textContent = target != null ? nm(target) : nm(n); $('#' + id + '-c').textContent = (c > 0 ? '+' : '') + Math.round(c) + ' ¢';
-    $('#' + id + '-s').textContent = Math.abs(c) <= 12 ? '✔ AFINADO' : c > 0 ? '↓ BAJA UN POCO' : '↑ SUBE UN POCO'; sm.set(Math.max(-50, Math.min(50, c)));
+    $('#' + id + '-s').textContent = Math.abs(c) <= 15 ? '✔ AFINADO' : c > 0 ? '↓ BAJA' : '↑ SUBE'; sm.set(Math.max(-50, Math.min(50, c)));
   }
 
   /* ---- piano brillante ---- */
@@ -93,8 +96,8 @@
   function keys(lo, hi, bars, id, names) {
     const a = Array.isArray(names) ? names[0] : names ? 48 : 36, b = Array.isArray(names) ? names[1] : 84, W = names ? Math.min(30, Math.max(19, Math.round(660 / (b - a + 1) * 1.7))) : 14, wk = []; for (let m = a; m <= b; m++) if (![1, 3, 6, 8, 10].includes(m % 12)) wk.push(m);
     const xo = m => wk.indexOf(m) >= 0 ? wk.indexOf(m) * W : (wk.indexOf(m - 1) + .68) * W, inR = m => lo != null && hi != null && m >= lo && m <= hi, ex = m => (m === lo || m === hi) ? ' ext' : '';
-    const mob = names && window.innerWidth <= 700, KH = names ? (mob ? Math.round(W * 3) : Math.round(wk.length * W / 6.8) - 12) : 70, BH = names ? Math.round(KH * .61) : 43, NL = S.nn === 'sol' ? SOL : NN, nl = m => NL[m % 12] + (m % 12 === 0 ? Math.floor(m / 12) - 1 : '');
-    let s = `<svg viewBox="0 0 ${wk.length * W} ${bars ? 124 : KH + 12}" class="cn-keys${names ? ' named' : ''}" ${mob ? `style="width:${wk.length * 46}px;max-width:none"` : ''} ${id ? `id="${id}"` : ''}>`;
+    const mob = !!names, KH = names ? (mob ? Math.round(W * 3) : Math.round(wk.length * W / 6.8) - 12) : 70, BH = names ? Math.round(KH * .61) : 43, NL = S.nn === 'sol' ? SOL : NN, nl = m => NL[m % 12] + (m % 12 === 0 ? Math.floor(m / 12) - 1 : '');
+    let s = `<svg viewBox="0 0 ${wk.length * W} ${bars ? 124 : KH + 12}" class="cn-keys${names ? ' named' : ''}" ${mob ? `style="width:${wk.length * (window.innerWidth <= 700 ? 46 : 62)}px;max-width:none"` : ''} ${id ? `id="${id}"` : ''}>`;
     wk.forEach(m => s += `<rect data-m="${m}" x="${xo(m)}" y="0" width="${W - 1}" height="${KH}" rx="2.5" class="kw${inR(m) ? ' kon' : ''}${ex(m)}"/>`);
     for (let m = a; m <= b; m++) if ([1, 3, 6, 8, 10].includes(m % 12)) s += `<rect data-m="${m}" x="${xo(m)}" y="0" width="${W * .62}" height="${BH}" rx="2" class="kb${inR(m) ? ' kbon' : ''}${ex(m)}"/>`;
     if (names) { wk.forEach(m => s += `<text x="${xo(m) + (W - 1) / 2}" y="${KH - 6}" class="kn">${nl(m)}</text>`); for (let m = a; m <= b; m++) if ([1, 3, 6, 8, 10].includes(m % 12)) s += `<text x="${xo(m) + W * .31}" y="${BH - 5}" class="kn kb2">${NL[m % 12]}</text>`; }
@@ -109,7 +112,7 @@
   }
 
   /* ---- sonido: pad de voces, acompañamiento y voz guía "ah" ---- */
-  const pads = new Set(), pn = (m, t, v, d) => A.note(m, Math.max(0, t - A.getCtx().currentTime), v, d), fq = m => 440 * Math.pow(2, (m - 69) / 12);
+  const pads = new Set(), pn = (m, t, v, d) => { try { if (A.INSTRUMENTS[A.getInstrument()].fam !== 'piano') A.setInstrument(A.lastFor('piano')); } catch (e) { } A.note(m, Math.max(0, t - A.getCtx().currentTime), v, d, 2.86); }, fq = m => 440 * Math.pow(2, (m - 69) / 12);
   function pad(m, t, dur, vol) {
     const ctx = A.getCtx(), f = fq(m), g = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1500; lp.Q.value = .5; const oc = [];
     [['triangle', -4, .6], ['sawtooth', 4, .22], ['sine', 0, .8]].forEach(([ty, dt, gg]) => { const o = ctx.createOscillator(), og = ctx.createGain(); o.type = ty; o.frequency.value = f; o.detune.value = dt; og.gain.value = gg; o.connect(og); og.connect(lp); o.start(t); o.stop(t + dur + .6); oc.push(o); });
@@ -254,7 +257,7 @@
   function tuner(body) {
     if (S.tn == null) S.tn = S.lo != null ? S.lo + 4 : 60;
     body.innerHTML = hero('🎚', 'Afinador de voz', 'Toca una tecla del piano para oír la nota y trata de igualarla con tu voz: el dial te dice si vas alta o baja.') + `
-      <div class="panel dr-frame stag" style="--i:1">${br}<div class="dr-kt"><small>ESCOGE LA NOTA EN EL PIANO (TOCA UNA TECLA)</small></div>${keys(null, null, false, 'tv-k', kr(S.lo, S.hi))}
+      <div class="panel dr-frame stag" style="--i:1">${br}<div class="dr-kt"><small>ESCOGE LA NOTA EN EL PIANO (TOCA UNA TECLA)</small></div>${keys(null, null, false, 'tv-k', kr(S.lo, S.hi != null ? S.hi + 14 : 84))}
         <p class="muted" style="padding:0 14px;margin:6px 0 2px">Nota elegida: <b id="tv-nn" style="color:#67e8f9">${nm(S.tn)}</b> · cian = la nota que elegiste, rosa = tu voz.</p></div>
       <div class="panel stag" style="--i:2"><div class="dr-ctlrow"><button class="btn vn-go" id="tv-go">🎤 Escuchar mi voz</button><label class="ctl chk"><input type="checkbox" id="tv-cmp" ${S.cmp ? 'checked' : ''}> Medirme contra la nota elegida</label><button class="btn ghost" id="tv-hear">🔊 Oír la nota otra vez</button></div><p class="muted" id="tv-msg">Pulsa «Escuchar mi voz» y canta una nota larga. Sin marcar la casilla, el afinador te dice qué nota estás cantando.</p></div>
       <div class="panel vn-pend stag" style="--i:3">${dialHtml('tv-hud')}</div>` +
@@ -262,7 +265,7 @@
     const sm = mkDial('tv-hud'); let miss = 0;
     const tg = () => $('#tv-cmp').checked ? S.tn : null;
     const sel = m => { S.tn = m; sv(); $('#tv-nn').textContent = nm(m); kLive('tv-k', m, 'gd'); kScroll('tv-k', m); };
-    const hear = () => { A.init(); A.stop && A.stop(); A.note(S.tn, 0, .85, 2.6); };
+    const hear = () => { A.init(); A.stop && A.stop(); pn(S.tn, A.getCtx().currentTime, .85, 2.6); };
     sel(S.tn);
     $('#tv-k').onclick = e => { const r = e.target.closest('[data-m]'); if (!r) return; sel(+r.dataset.m); hear(); if (!$('#tv-cmp').checked) { $('#tv-cmp').checked = true; S.cmp = 1; sv(); } };
     $('#tv-cmp').onchange = e => { S.cmp = e.target.checked ? 1 : 0; sv(); };
