@@ -817,3 +817,10 @@ body.dr-fsb{overflow:hidden}
 .cn-wnotes{display:flex;flex-wrap:nowrap;gap:6px;align-items:flex-start;height:92px;margin:12px 0;overflow:visible}
 .cn-wn{flex:0 1 40px;min-width:0;width:auto;aspect-ratio:1;font-size:11px;padding:0}
 @media(max-width:900px){.cn-wgrid{grid-template-columns:1fr}.cn-wn{font-size:10px}}
+/* ---- Batería pantalla completa, móvil horizontal: sin cuadros inferiores y kit más grande ---- */
+@media (orientation:landscape) and (max-height:600px){
+ .dr-stagewrap.dr-full .dr-meters{display:none}
+ .dr-stagewrap.dr-full .dr-hudbar{padding-top:2px;padding-bottom:0}
+ .dr-stagewrap.dr-full .dr-persp{margin-top:-6px}
+ .dr-stagewrap.dr-full .dr-tilt{scale:1.07;transform-origin:50% 50%}
+}

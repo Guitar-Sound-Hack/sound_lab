@@ -70,6 +70,14 @@
       root.appendChild(f); setTimeout(() => f.remove(), hold + 800);
     };
     container.innerHTML = ''; container.appendChild(svg);
+    /* en móvil el teclado es más ancho que la pantalla: centra la vista en las notas marcadas */
+    const ns = (opts.notes || []).filter(n => n.midi >= lo && n.midi <= hi && g.rect[n.midi] && !n.dim);
+    if (ns.length) requestAnimationFrame(() => {
+      let sc = container; while (sc && sc.scrollWidth <= sc.clientWidth + 2) sc = sc.parentElement && sc.parentElement !== document.body ? sc.parentElement : null; if (!sc) return;
+      const k = svg.getBoundingClientRect().width / W, x1 = Math.min(...ns.map(n => g.rect[n.midi].x)), x2 = Math.max(...ns.map(n => g.rect[n.midi].x + g.rect[n.midi].w));
+      const off = svg.getBoundingClientRect().left - sc.getBoundingClientRect().left + sc.scrollLeft;
+      sc.scrollLeft = Math.max(0, off + (x1 + x2) / 2 * k - sc.clientWidth / 2);
+    });
     return svg;
   }
 
