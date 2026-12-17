@@ -3,7 +3,8 @@
   'use strict';
   const T = G.T, A = G.Audio, F = G.Fret;
   const $ = (s, r) => (r || document).querySelector(s);
-  const st = { root: 'A', kind: 'scale', scale: 'pent-minor', chord: 'm7', label: 'nota', pos: '0', frets: 15, lo: 36, hi: 84, lines: false, cover: 'full', highlight: null };
+  let refreshVcFn = null, vcFind = () => null, vlabFn = () => '';
+  const st = { root: 'A', kind: 'scale', scale: 'pent-minor', chord: 'maj', vc: '', label: 'nota', pos: '0', frets: 15, lo: 36, hi: 84, lines: false, cover: 'full', highlight: null };
 
   let neckSvg = null, lastDots = [], lightTimers = [];
   const clearLights = () => { lightTimers.forEach(clearTimeout); lightTimers = []; };
@@ -80,6 +81,7 @@
       <label class="ctl" id="s-ch-wrap" hidden>Acorde <select id="s-chord">${cg}</select></label>
       <label class="ctl">Etiquetas <select id="s-label"><option value="nota">Notas</option><option value="deg">Grados</option><option value="none">Ninguna</option></select></label>
       <label class="ctl gonly">Posición <select id="s-pos"></select></label>
+      <label class="ctl gonly" id="s-vc-wrap" hidden>Forma del acorde <select id="s-vc"></select><button class="btn ghost" id="s-vp" title="Forma anterior">◀</button><button class="btn ghost" id="s-vn" title="Forma siguiente">▶</button></label>
       <label class="ctl ponly" hidden>Rango <select id="s-range"><option value="36-84">C2 – C6</option><option value="48-84">C3 – C6</option><option value="48-96">C3 – C7</option><option value="24-96">C1 – C7</option></select></label>
       <label class="ctl gonly">Trastes <select id="s-frets"><option value="12">0–12</option><option value="15" selected>0–15</option><option value="19">0–19</option><option value="22">0–22</option></select></label>
       <label class="ctl gonly"><input type="checkbox" id="s-lines"> Unir con líneas</label>
@@ -96,6 +98,8 @@
       if (t.id === 's-scale') { st.scale = t.value; st.pos = (t.value in BOX0) ? '0' : 'all'; }
       if (t.id === 's-chord') { st.chord = t.value; st.pos = 'all'; }
       if (t.id === 's-label') st.label = t.value;
+      if (t.id === 's-vc') st.vc = t.value;
+      if (t.id === 's-root' || t.id === 's-chord') st.vc = '';
       if (t.id === 's-pos') st.pos = t.value;
       if (t.id === 's-frets') st.frets = +t.value;
       if (t.id === 's-range') { const r = t.value.split('-'); st.lo = +r[0]; st.hi = +r[1]; }
@@ -152,10 +156,19 @@
       A.seq(items.map(x => x.midi), sp); lightSeq(items, sp, Math.max(450, sp * 1400));
     };
     /** notas del acorde a tocar: voicing real en modo acorde; en modo escala, la tríada 1-3-5 de la escala */
+    /* todas las formas del acorde en el mástil (cejilla en el traste 1, traste 5, 8…), de grave a agudo */
+    const isBar = v => { const f = v.strings.map(i => v.frets[i]).filter(x => x > 0), lo = f.length ? Math.min(...f) : 0, at = v.strings.filter(i => v.frets[i] === lo); return +(lo > 0 && v.strings.every(i => v.frets[i] > 0) && at.length >= 2 && Math.max(...at) - Math.min(...at) >= 2); };
+    const vlab = v => (v.minF === 0 ? 'Acorde abierto' : isBar(v) ? 'Acorde con cejilla' : 'Acorde sin cejilla') + ' · trastes ' + v.minF + '–' + v.maxF;
+    const vcList = () => { const seen = new Set(); return T.voicings(st.root, st.chord).filter(v => v.strings.length >= 4 && v.inv === 0).sort((a, b) => a.minF - b.minF || isBar(b) - isBar(a) || b.strings.length - a.strings.length).filter(v => { const k = v.frets.join(','), k2 = v.midis.join(',') + '|' + v.strings.join(','); if (seen.has(k) || seen.has(k2) || seen.has(v.midis.join(','))) return false; seen.add(k2); seen.add(v.midis.join(',')); seen.add(k); v.key = k; return true; }); };
+    const refreshVc = () => { const w = $('#s-vc-wrap'); if (!w) return; const on = st.kind === 'chord' && !pian(); w.hidden = !on; { const pw = $('#s-pos'); if (pw && pw.parentElement) pw.parentElement.style.display = on && st.vc !== 'all' ? 'none' : ''; } if (!on) return;
+      const l = vcList(), best = T.bestVoicing(st.root, st.chord); if (st.vc !== 'all' && !l.some(x => x.key === st.vc)) st.vc = l.length ? l[0].key : 'all';
+      const lab = v => vlab(v) + ' · cuerdas ' + (6 - v.strings[0]) + '→' + (6 - v.strings[v.strings.length - 1]);
+      $('#s-vc').innerHTML = (() => { const cnt = {}, tot = {}; l.forEach(v => { const t = lab(v); tot[t] = (tot[t] || 0) + 1; }); return l.map(v => { const t = lab(v); cnt[t] = (cnt[t] || 0) + 1; return `<option value="${v.key}">${t}${tot[t] > 1 ? ' · variante ' + cnt[t] : ''}</option>`; }).join('') + '<option value="all">Ver todas las notas en el mástil</option>'; })(); $('#s-vc').value = st.vc; };
+    refreshVcFn = refreshVc; vlabFn = vlab; vcFind = () => vcList().find(x => x.key === st.vc) || null;
     const chordItems = () => {
       if (st.kind === 'chord' && pian()) return G.Piano.chordMidis(st.root, st.chord, 0, 48).midis.map(m => ({ midi: m }));
       if (st.kind === 'chord') {
-        const v = T.bestVoicing(st.root, st.chord);
+        const v = vcList().find(x => x.key === st.vc) || T.bestVoicing(st.root, st.chord);
         if (v) return v.strings.map((s, i) => ({ midi: v.midis[i], pos: [{ s, f: v.frets[s] }] }));
       }
       const names = T.scaleNotes(st.root, st.scale), pick = [names[0], names[2] || names[1], names[4] || names[names.length - 1]];
@@ -165,6 +178,9 @@
     };
     $('#s-play').onclick = () => play(false);
     $('#s-playud').onclick = () => play(true);
+    const stepVc = d => { const l = vcList(); if (!l.length) return; let i = l.findIndex(x => x.key === st.vc); i = i < 0 ? (d > 0 ? 0 : l.length - 1) : (i + d + l.length) % l.length; st.vc = l[i].key; render(); const it = chordItems(); A.strum(it.map(x => x.midi)); lightSeq(it, 0.06, 1600); };
+    $('#s-vp').onclick = () => stepVc(-1); $('#s-vn').onclick = () => stepVc(1);
+    $('#s-vc').addEventListener('change', () => setTimeout(() => { const it = chordItems(); A.strum(it.map(x => x.midi)); lightSeq(it, 0.06, 1600); }, 0));
     $('#s-chordplay').onclick = () => { const it = chordItems(); A.strum(it.map(x => x.midi)); lightSeq(it, 0.06, 1600); };
     $('#s-arp').onclick = () => { const it = chordItems(); A.seq(it.map(x => x.midi), 0.5); lightSeq(it, 0.5, 1000); };
     render();
@@ -184,7 +200,7 @@
 
   function render() {
     const { name, degs } = current();
-    document.querySelectorAll('#tab-neck .gonly').forEach(x => x.hidden = pian());
+    document.querySelectorAll('#tab-neck .gonly').forEach(x => { if (x.id !== 's-vc-wrap') x.hidden = pian(); }); if (refreshVcFn) refreshVcFn();
     document.querySelectorAll('#tab-neck .ponly').forEach(x => x.hidden = !pian());
     $('#s-range').value = st.lo + '-' + st.hi;
     const names = T.spellAll(st.root, degs);
@@ -194,8 +210,13 @@
     posSel.innerHTML = '<option value="all">Todo el mástil</option>' + poses.map((p, i) => `<option value="${i}">${p.label}</option>`).join('');
     posSel.value = st.pos;
 
-    let shown = all, lines = [], zoom = null, ttl = null;
-    if (st.pos !== 'all' && poses[+st.pos]) {
+    let shown = all, lines = [], zoom = null, ttl = null, barre = null, muted = null;
+    const vsel = (st.kind === 'chord' && !pian() && st.vc !== 'all') ? vcFind() : null;
+    if (vsel) { shown = all.filter(x => vsel.strings.includes(x.s) && vsel.frets[x.s] === x.f); muted = [0, 1, 2, 3, 4, 5].filter(i => !vsel.strings.includes(i));
+      const fr = vsel.strings.map(i => vsel.frets[i]).filter(f => f > 0), lo0 = fr.length ? Math.min(...fr) : 0, at = vsel.strings.filter(i => vsel.frets[i] === lo0);
+      if (lo0 > 0 && vsel.strings.every(i => vsel.frets[i] > 0) && at.length >= 2 && Math.max(...at) - Math.min(...at) >= 2) barre = { f: lo0, s1: Math.min(...at), s2: Math.max(...at) };
+      zoom = { lo: Math.max(0, vsel.minF - 1), hi: Math.max(vsel.maxF + 1, 5) }; ttl = `${T.fmt(st.root)} ${name} · ${vlabFn(vsel).toLowerCase()}`; }
+    if (!vsel && st.pos !== 'all' && poses[+st.pos]) {
       const p = poses[+st.pos];
       shown = p.notes.some(x => x.s != null) && p.num !== undefined ? p.notes : all.filter(x => x.f >= p.a && x.f <= p.b);
       zoom = { lo: Math.max(0, p.a - 1), hi: p.b + 1 }; ttl = `${T.fmt(st.root)} ${name} · ${p.label.split(' · ')[0]}${p.f0 ? ' · trastes ' + p.a + '–' + p.b : ''}`;
@@ -217,7 +238,7 @@
     clearLights(); lastDots = dots;
     $('#s-neck').classList.toggle('zoomed', !!zoom);
     if (pian()) { $('#s-neck').classList.remove('zoomed'); neckSvg = pianoView(degs, names, relDeg, ttl); } else
-    neckSvg = F.neck($('#s-neck'), { fretMax: zoom ? Math.max(zoom.hi, 5) : st.frets, fretMin: zoom ? zoom.lo : 0, title: ttl, titleColor: '#a78bfa', W: zoom ? 660 : 1000, notes: dots, lines, onNote: (n, svg) => { A.note(n.midi, 0, 0.85); svg.flash(n.s, n.f, { color: n.color, label: n.label, hold: 600 }); } });
+    neckSvg = F.neck($('#s-neck'), { fretMax: zoom ? Math.max(zoom.hi, 5) : st.frets, fretMin: zoom ? zoom.lo : 0, title: ttl, titleColor: '#a78bfa', W: zoom ? 660 : 1000, notes: dots, lines, barre, muted, onNote: (n, svg) => { A.note(n.midi, 0, 0.85); svg.flash(n.s, n.f, { color: n.color, label: n.label, hold: 600 }); } });
 
     const ints = degs.map(d => d.replace('b', '♭').replace('#', '♯'));
     const pcs = names.map(T.pcOf);
@@ -330,7 +351,7 @@
     });
   }
   G.Neck = { init, set(o) { Object.assign(st, o); },
-    reset() { st.scale = 'pent-minor'; st.kind = 'scale'; st.pos = '0'; st.highlight = null; const r = document.getElementById('tab-neck');
+    reset() { st.scale = 'pent-minor'; st.kind = 'scale'; st.pos = '0'; st.highlight = null; st.chord = 'maj'; st.vc = ''; const sc = document.getElementById('s-chord'); if (sc) sc.value = 'maj'; const r = document.getElementById('tab-neck');
       r.querySelectorAll('#s-kind button').forEach(x => x.classList.toggle('on', x.dataset.k === 'scale')); $('#s-sc-wrap').hidden = false; $('#s-ch-wrap').hidden = true; $('#s-scale').value = 'pent-minor'; render(); },
     refresh() { clearLights(); render(); } };
   document.addEventListener('gsh-view', () => { if (neckSvg) G.Neck.refresh(); });

@@ -919,3 +919,11 @@ body.dr-fsb{overflow:hidden}
 @media(max-width:700px){.kn{font-size:11px}.kn.kb2{font-size:7.5px}}
 .cn-kscroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;margin:4px 8px;padding-bottom:6px;scrollbar-color:#67e8f9 transparent}.cn-kscroll .cn-keys{margin:0}
 @media(max-width:700px){.kn{font-size:8.4px}.kn.kb2{font-size:5.6px}}
+
+/* selector de idioma */
+.lsw{display:flex;gap:2px;border:1px solid rgba(140,160,255,.25);border-radius:99px;padding:2px;background:rgba(6,8,26,.7);margin-left:auto}
+.lsw button{border:0;background:transparent;cursor:pointer;padding:4px 7px;border-radius:99px;display:flex;align-items:center;opacity:.55;transition:opacity .2s,background .2s}
+.lsw button svg{display:block;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+.lsw button:hover{opacity:.9}
+.lsw button.on{opacity:1;background:linear-gradient(135deg,rgba(139,92,246,.55),rgba(63,208,255,.55));box-shadow:0 0 10px rgba(63,208,255,.45)}
+@media (max-width:900px){.lsw button{padding:3px 5px}.lsw button svg{width:20px;height:13px}}

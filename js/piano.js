@@ -141,13 +141,22 @@
       this.cbs.forEach(cb => { try { cb(m); } catch (e) { console.error(e); } });
     },
     onChange(cb) { this.cbs.push(cb); },
+    /* Forma de guitarra: los acordes que no son "de posición abierta" (F, B♭, A♭…) se muestran con cejilla, no con cuerdas al aire */
+    pick(root, id) {
+      const v = T.bestVoicing(root, id); if (!v) return v;
+      const r = String(root), openRoot = 'CDEGA'.includes(r[0]) && !/[#b♯♭]/.test(r.slice(1));
+      if (openRoot || !v.strings.some(s => v.frets[s] === 0)) return v;
+      const isBar = x => { const f = x.strings.map(i => x.frets[i]).filter(q => q > 0), lo = f.length ? Math.min(...f) : 0, at = x.strings.filter(i => x.frets[i] === lo); return lo > 0 && x.strings.every(i => x.frets[i] > 0) && at.length >= 2 && Math.max(...at) - Math.min(...at) >= 2; };
+      const alt = T.voicings(root, id).filter(x => x.inv === 0 && x.strings.length >= 5 && x.minF <= 9 && isBar(x)).sort((a, b) => a.minF - b.minF || b.strings.length - a.strings.length)[0];
+      return alt || v;
+    },
     midis(root, id) {
       if (this.mode === 'piano') return chordMidis(root, id, 0, 48).midis;
-      const v = T.bestVoicing(root, id); return v ? v.midis : T.stackMidis(root, id);
+      const v = this.pick(root, id); return v ? v.midis : T.stackMidis(root, id);
     },
     diagram(root, id, opts) {
       if (this.mode === 'piano') { const c = chordMidis(root, id, 0, 48); return chordBox(c.midis, c.names, c.degs, opts); }
-      const v = T.bestVoicing(root, id); return v ? G.Fret.chordBox(v, opts) : document.createElementNS(NS, 'svg');
+      const v = this.pick(root, id); return v ? G.Fret.chordBox(v, opts) : document.createElementNS(NS, 'svg');
     }
   };
   try { const s = localStorage.getItem('gsh-view'); if (s === 'piano') View.mode = 'piano'; } catch (e) { }

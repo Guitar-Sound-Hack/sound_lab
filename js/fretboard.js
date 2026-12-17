@@ -69,6 +69,10 @@
         svg.appendChild(el('line', Object.assign({ class: 'linkflow', stroke: '#8be9ff', 'stroke-width': 2.6, style: `animation-delay:${(i % 7) * -160}ms` }, q)));
       }
     });
+    if (opts.barre && opts.barre.f > lo && opts.barre.f <= fretMax) { const b = opts.barre, bx = mid(b.f);   // cejilla: barra redondeada sobre las cuerdas que cubre
+      svg.appendChild(el('rect', { x: bx - 11, y: sy(b.s2) - 15, width: 22, height: sy(b.s1) - sy(b.s2) + 30, rx: 11, class: 'barre', style: 'fill:rgba(103,232,249,.28);stroke:#67e8f9;stroke-width:1.6px' }));
+      svg.appendChild(el('text', { x: bx, y: sy(b.s2) - 20, 'text-anchor': 'middle', class: 'dotlabel', fill: '#67e8f9', 'font-size': 11 }, 'cejilla')); }
+    (opts.muted || []).forEach(sx => { if (lo === 0) svg.appendChild(el('text', { x: padL - 22, y: sy(sx) + 5, 'text-anchor': 'middle', class: 'dotlabel', fill: '#ff6b81', 'font-size': 15 }, '×')); });
     (opts.notes || []).forEach(n => {
       if (n.f > fretMax || (lo > 0 && n.f <= lo)) return;
       const g = el('g', { class: 'dot' + (n.dim ? ' dim' : ''), tabindex: 0, 'data-s': n.s, 'data-f': n.f, 'data-midi': T.TUNING[n.s] + n.f });
@@ -114,7 +118,10 @@
     const startF = hasOpen ? 1 : Math.max(1, v.minF);
     const endF = Math.max(startF + 3, v.maxF);
     const cols = endF - startF + 1;
-    const lab = 24, openW = 34, cw = 38, rh = 28, padT = 16, padB = 28;
+    let barre = null;
+    { const fr = v.strings.map(i => v.frets[i]).filter(f => f > 0), lo0 = fr.length ? Math.min(...fr) : 0, at = v.strings.filter(i => v.frets[i] === lo0);
+      if (lo0 > 0 && v.strings.every(i => v.frets[i] > 0) && at.length >= 2 && Math.max(...at) - Math.min(...at) >= 2) barre = { f: lo0, s1: Math.min(...at), s2: Math.max(...at) }; }
+    const lab = 24, openW = 34, cw = 38, rh = 28, padT = barre ? 26 : 16, padB = 28;
     const gx = lab + (hasOpen ? openW : 10), gw = cols * cw;
     const W = gx + gw + 10, H = padT + rh * 5 + padB + 10;
     const sy = s => padT + (5 - s) * rh;
@@ -136,6 +143,11 @@
     });
     if (hasOpen) svg.appendChild(el('text', { x: gx - 17, y: H - 9, class: 'fretnum', 'text-anchor': 'middle' }, '0'));
     for (let c = 0; c < cols; c++) svg.appendChild(el('text', { x: gx + c * cw + cw / 2, y: H - 9, class: 'fretnum', 'text-anchor': 'middle' }, startF + c));
+    if (barre) {
+      const bx = gx + (barre.f - startF) * cw + cw / 2;
+      svg.appendChild(el('rect', { x: bx - 11, y: sy(barre.s2) - 15, width: 22, height: sy(barre.s1) - sy(barre.s2) + 30, rx: 11, class: 'barre', style: 'fill:rgba(103,232,249,.28);stroke:#67e8f9;stroke-width:1.6' }));
+      svg.appendChild(el('text', { x: bx, y: sy(barre.s2) - 19, class: 'dotlabel', 'text-anchor': 'middle', fill: '#67e8f9', 'font-size': 9.5 }, 'cejilla'));
+    }
     v.strings.forEach((s, i) => {
       const f = v.frets[s], d = v.degs[i], col = degColor(d), root = d === '1';
       const cx = f === 0 ? gx - 17 : gx + (f - startF) * cw + cw / 2, cy = sy(s);
