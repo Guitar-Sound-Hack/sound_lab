@@ -344,7 +344,7 @@
 
   /* ---------- 3 · Metrónomo ---------- */
   const Met = {
-    on: false, bpm: load('gsh-vn-bpm', 80), beats: 4, sub: 1, acc: [2, 1, 1, 1], timer: 0, nextT: 0, idx: 0, bar: 0, gm: 0, gP: 3, gM: 1, gR: 30, quiet: false, trainer: false, tEvery: 4, tStep: 4, tMax: 140, taps: [],
+    on: false, bpm: load('gsh-vn-bpm', 80), beats: 4, cmp: 0, feel: 6, byE: false, sub: 1, acc: [2, 1, 1, 1], timer: 0, nextT: 0, idx: 0, bar: 0, gm: 0, gP: 3, gM: 1, gR: 30, quiet: false, trainer: false, tEvery: 4, tStep: 4, tMax: 140, taps: [],
     start() { if (this.on) return; A.init(); this.ctx = A.getCtx(); this.on = true; this.nextT = this.ctx.currentTime + 0.08; this.idx = 0; this.bar = 0; this.timer = setInterval(() => this.sched(), 25); ui(); },
     stop() { if (!this.on) return; this.on = false; clearInterval(this.timer); ui(); },
     click(t, level, sub) {
@@ -360,7 +360,7 @@
         const muted = this.silent(this.bar), lvl = sub === 0 ? (this.acc[beat] || 0) : 1;
         if (!muted) this.click(this.nextT, sub === 0 ? lvl : (this.acc[beat] ? 1 : 0), sub > 0);
         const when = Math.max(0, (this.nextT - c.currentTime) * 1000); if (sub === 0) setTimeout(() => { if (this.on) pulse(beat, muted); }, when);
-        this.nextT += 60 / this.bpm / this.sub; this.idx++;
+        this.nextT += 60 / this.bpm / (this.cmp && !this.byE ? 3 : 1) / this.sub; this.idx++;
       }
     }
   };
@@ -373,7 +373,7 @@
     $$('#m-leds .mled').forEach((d, i) => { d.classList.toggle('now', i === beat && !muted); });
     const arm = $('#m-arm'); if (!arm) return;
     if (beat < 0) { arm.style.transition = 'transform .5s ease-out'; arm.style.transform = 'rotate(0deg)'; Met.side = 1; return; }
-    Met.side = -Met.side || 1; const dur = 60 / Met.bpm;
+    Met.side = -Met.side || 1; const dur = 60 / Met.bpm / (Met.cmp && !Met.byE ? 3 : 1);
     arm.style.transition = `transform ${dur}s cubic-bezier(.37,0,.63,1)`; arm.style.transform = `rotate(${Met.side * 28}deg)`;
     const f = $('#m-hud-fl'); if (f) { f.classList.remove('go'); void f.getBoundingClientRect(); f.classList.add('go'); f.dataset.a = Met.acc[beat] === 2 ? 1 : 0; }
   }
@@ -384,6 +384,7 @@
     paintSegs('m-hud', 0, Math.round((Met.bpm - 30) / 210 * 44), i => `hsl(${190 + i * 2.6},90%,66%)`);
     const nm = tName(Met.bpm); $$('.vn-tm').forEach(t => t.classList.toggle('on', t.dataset.n === nm || (nm === 'Prestissimo' && t.dataset.n === 'Presto')));
     if (!Met.on) pulse(-1);
+    if (Met.onEq && $('#m-eq')) Met.onEq();
   }
   function dots() {
     while (Met.acc.length < Met.beats) Met.acc.push(1); Met.acc.length = Met.beats;
@@ -407,6 +408,8 @@
           <label class="ctl">Pulsos <select id="m-beats">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 12].map(n => `<option ${n === Met.beats ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
           <label class="ctl">Subdivisión <select id="m-sub"><option value="1">♩ negras</option><option value="2">♪ corcheas</option><option value="3">tresillos</option><option value="4">semicorcheas</option></select></label>
           <div class="ctl vn-comp">Compás <div class="seg" id="m-comp">${['2/4','3/4','4/4','6/8','12/8'].map(c => `<button data-c="${c}">${c}</button>`).join('')}</div></div>
+          <div class="ctl vn-comp" id="m-feelw" style="display:none">Sensación <div class="seg" id="m-feel"><button data-f="6">En 6</button><button data-f="2">En 2</button><button data-f="3">Hemiola</button></div><small id="m-eq" class="muted"></small></div>
+          <div class="ctl vn-comp" id="m-byw" style="display:none">El tempo cuenta <div class="seg" id="m-by"><button data-b="0">Pulsos grandes ♩.</button><button data-b="1">Corcheas ♪</button></div></div>
         </div>
         <div class="vn-ctlgrid vn-gap"><label class="ctl">Compases en silencio <select id="m-gm"><option value="0">Ninguno</option><option value="1">Alternar (toca X, calla Y)</option><option value="2">Al azar</option></select></label>
           <span class="vn-gopt" id="m-g1">suena <input type="number" id="m-gp" min="1" max="16" value="${Met.gP}"> compases · calla <input type="number" id="m-gq" min="1" max="8" value="${Met.gM}"></span>
@@ -425,10 +428,14 @@
       if (e.target.id === 'm-tap') { const n = performance.now(); Met.taps = Met.taps.filter(t => n - t < 2500); Met.taps.push(n); if (Met.taps.length > 1) { const iv = []; for (let i = 1; i < Met.taps.length; i++) iv.push(Met.taps[i] - Met.taps[i - 1]); Met.bpm = Math.max(30, Math.min(240, Math.round(60000 / (iv.reduce((a, b) => a + b, 0) / iv.length)))); ui(); } }
     };
     $('#m-range').oninput = e => { Met.bpm = +e.target.value; ui(); };
-    $('#m-beats').onchange = e => { Met.beats = +e.target.value; Met.acc = Array.from({ length: Met.beats }, (_, i) => i === 0 ? 2 : 1); dots(); compUi(); };
+    $('#m-beats').onchange = e => { Met.beats = +e.target.value; Met.cmp = 0; Met.acc = Array.from({ length: Met.beats }, (_, i) => i === 0 ? 2 : 1); dots(); compUi(); };
     $('#m-sub').onchange = e => { Met.sub = +e.target.value; };
-    const compUi = () => { const k = Met.beats + '/' + (Met.beats === 6 || Met.beats === 12 ? 8 : 4); $$('#m-comp button').forEach(b => b.classList.toggle('on', b.dataset.c === k)); };
-    $('#m-comp').onclick = e => { const b = e.target.closest('button'); if (!b) return; const [n, d] = b.dataset.c.split('/').map(Number); Met.beats = n; Met.acc = Array.from({ length: n }, (_, i) => i === 0 ? 2 : (d === 8 && i % 3 === 0 ? 2 : 1)); $('#m-beats').value = n; dots(); compUi(); };
+    const accFor = () => Array.from({ length: Met.beats }, (_, i) => { if (!Met.cmp) return i === 0 ? 2 : 1; if (Met.feel === 3) return i % 2 === 0 ? 2 : 1; const g = i % 3 === 0; return g ? 2 : (Met.feel === 2 ? 0 : 1); });
+    const compUi = () => { const k = Met.beats + '/' + (Met.cmp ? 8 : 4); $$('#m-comp button').forEach(b => b.classList.toggle('on', b.dataset.c === k)); $('#m-feelw').style.display = $('#m-byw').style.display = Met.cmp ? '' : 'none'; $$('#m-by button').forEach(b => b.classList.toggle('on', (+b.dataset.b === 1) === Met.byE)); $$('#m-feel button').forEach(b => b.classList.toggle('on', +b.dataset.f === Met.feel)); const e = $('#m-eq'); if (e) e.textContent = !Met.cmp ? '' : Met.byE ? '♪ = ' + Met.bpm + ' · ♩. = ' + (Math.round(Met.bpm / 3 * 10) / 10) : '♩. = ' + Met.bpm + ' · ' + (Met.bpm * 3) + ' ♪'; };
+    Met.onEq = compUi;
+    $('#m-comp').onclick = e => { const b = e.target.closest('button'); if (!b) return; const [n, d] = b.dataset.c.split('/').map(Number); Met.beats = n; Met.cmp = d === 8 ? 1 : 0; Met.feel = 6; Met.acc = accFor(); $('#m-beats').value = n; dots(); compUi(); };
+    $('#m-by').onclick = e => { const b = e.target.closest('button'); if (!b) return; Met.byE = b.dataset.b === '1'; compUi(); };
+    $('#m-feel').onclick = e => { const b = e.target.closest('button'); if (!b) return; Met.feel = +b.dataset.f; Met.acc = accFor(); dots(); compUi(); };
     compUi();
     $('#m-gm').onchange = e => { Met.gm = +e.target.value; gsh(); };
     $('#m-gp').onchange = e => { Met.gP = Math.max(1, +e.target.value); }; $('#m-gq').onchange = e => { Met.gM = Math.max(1, +e.target.value); }; $('#m-gr').onchange = e => { Met.gR = Math.max(5, Math.min(90, +e.target.value)); };
