@@ -406,7 +406,7 @@
         <div class="vn-ctlgrid">
           <label class="ctl">Pulsos <select id="m-beats">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 12].map(n => `<option ${n === Met.beats ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
           <label class="ctl">Subdivisión <select id="m-sub"><option value="1">♩ negras</option><option value="2">♪ corcheas</option><option value="3">tresillos</option><option value="4">semicorcheas</option></select></label>
-          <label class="ctl">Compás <select id="m-preset"><option value="">—</option><option value="2/4">2/4</option><option value="3/4">3/4</option><option value="4/4">4/4</option><option value="6/8">6/8</option></select></label>
+          <div class="ctl vn-comp">Compás <div class="seg" id="m-comp">${['2/4','3/4','4/4','6/8','12/8'].map(c => `<button data-c="${c}">${c}</button>`).join('')}</div></div>
         </div>
         <div class="vn-ctlgrid vn-gap"><label class="ctl">Compases en silencio <select id="m-gm"><option value="0">Ninguno</option><option value="1">Alternar (toca X, calla Y)</option><option value="2">Al azar</option></select></label>
           <span class="vn-gopt" id="m-g1">suena <input type="number" id="m-gp" min="1" max="16" value="${Met.gP}"> compases · calla <input type="number" id="m-gq" min="1" max="8" value="${Met.gM}"></span>
@@ -425,9 +425,11 @@
       if (e.target.id === 'm-tap') { const n = performance.now(); Met.taps = Met.taps.filter(t => n - t < 2500); Met.taps.push(n); if (Met.taps.length > 1) { const iv = []; for (let i = 1; i < Met.taps.length; i++) iv.push(Met.taps[i] - Met.taps[i - 1]); Met.bpm = Math.max(30, Math.min(240, Math.round(60000 / (iv.reduce((a, b) => a + b, 0) / iv.length)))); ui(); } }
     };
     $('#m-range').oninput = e => { Met.bpm = +e.target.value; ui(); };
-    $('#m-beats').onchange = e => { Met.beats = +e.target.value; Met.acc = Array.from({ length: Met.beats }, (_, i) => i === 0 ? 2 : 1); dots(); };
+    $('#m-beats').onchange = e => { Met.beats = +e.target.value; Met.acc = Array.from({ length: Met.beats }, (_, i) => i === 0 ? 2 : 1); dots(); compUi(); };
     $('#m-sub').onchange = e => { Met.sub = +e.target.value; };
-    $('#m-preset').onchange = e => { const v = e.target.value; if (!v) return; const [n, d] = v.split('/').map(Number); Met.beats = n; Met.acc = Array.from({ length: n }, (_, i) => i === 0 ? 2 : (d === 8 && n === 6 && i === 3 ? 2 : 1)); $('#m-beats').value = n; dots(); };
+    const compUi = () => { const k = Met.beats + '/' + (Met.beats === 6 || Met.beats === 12 ? 8 : 4); $$('#m-comp button').forEach(b => b.classList.toggle('on', b.dataset.c === k)); };
+    $('#m-comp').onclick = e => { const b = e.target.closest('button'); if (!b) return; const [n, d] = b.dataset.c.split('/').map(Number); Met.beats = n; Met.acc = Array.from({ length: n }, (_, i) => i === 0 ? 2 : (d === 8 && i % 3 === 0 ? 2 : 1)); $('#m-beats').value = n; dots(); compUi(); };
+    compUi();
     $('#m-gm').onchange = e => { Met.gm = +e.target.value; gsh(); };
     $('#m-gp').onchange = e => { Met.gP = Math.max(1, +e.target.value); }; $('#m-gq').onchange = e => { Met.gM = Math.max(1, +e.target.value); }; $('#m-gr').onchange = e => { Met.gR = Math.max(5, Math.min(90, +e.target.value)); };
     $('#m-tr').onchange = e => { Met.trainer = e.target.checked; };
